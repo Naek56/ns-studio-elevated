@@ -240,7 +240,9 @@ export default function Accueil() {
           id="top"
           className="snow-rise snow-fade relative flex min-h-[100svh] flex-col items-center justify-center px-6 pb-[clamp(1rem,4svh,3rem)] text-center"
         >
-          <h1 className="snow-display">Votre entreprise mérite un cerveau</h1>
+          <h1 className="snow-display">
+            Votre entreprise mérite un <span className="snow-script">cerveau</span>
+          </h1>
           <p className="snow-lede">
             Nous automatisons votre gestion administrative pour libérer votre
             temps et vous permettre de vous concentrer sur l’essentiel.
