@@ -1,63 +1,33 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ContactModal, { openContact } from "@/components/site/ContactModal";
 import { Tiles } from "@/components/ui/tiles";
-import WayLogo, { WayMascotte } from "@/components/site/WayLogo";
+import WayLogo from "@/components/site/WayLogo";
+import IntroEncre, { ENCRE_MS } from "@/components/site/IntroEncre";
 
 /* Accueil « neige » — fond #FFFAFA, encre #0F0F0F.
 
-   Intro : « way » se pose lettre par lettre, chaque lettre arrivant du fond
-   de la scène (perspective + translateZ négatif) et non par un fondu sur
-   place. Le mot reste optiquement centré pendant qu'il s'allonge : on mesure
-   la position de bord droit de chaque lettre une fois la police chargée, puis
-   on décale la rangée de la moitié de ce qui reste caché à droite.
+   Intro : une goutte d'encre noire se condense en logo de l'agence (voir
+   IntroEncre). Elle remplace l'ancienne intro, où « way » arrivait lettre par
+   lettre sous la mascotte : le logo complet contient déjà les deux, et les
+   montrer à la suite aurait fait voir la marque deux fois.
 
-   Passation : le mot se dématérialise PENDANT que l'accueil se matérialise.
+   Passation : le logo se dématérialise PENDANT que l'accueil se matérialise.
    Il n'y a jamais d'image morte entre les deux, et le fond ne bouge pas
    puisqu'il est commun aux deux phases — une seule instance dans le DOM,
    jamais conditionnée par la phase, jamais remontée. */
 
-const LETTERS = ["w", "a", "y"] as const;
-
-/* Rythme de l'intro (ms). 3,82 s du chargement à l'accueil posé.
-   Le premier jet mettait ~7 s : beaucoup trop. Le deuxième est tombé à 1,80 s :
-   l'arrivée des lettres devenait un clignement, on ne la lisait plus. On a
-   repris l'écart entre les deux (2,82 s), et ce réglage-ci le ralentit encore
-   d'un cinquième — la demande était « un peu plus lent », donc un facteur, pas
-   une refonte : TOUTES les durées sont multipliées par 1,22, celles du script
-   comme celles des transitions CSS. Un rythme se ralentit en entier ou pas du
-   tout ; n'allonger que les attentes, en laissant les courbes à leur vitesse,
-   donnerait trois lettres qui claquent séparées par des blancs.
-     260  départ de la mascotte
-     700  départ « w »
-    1140  départ « a »
-    1580  départ « y »
-    2260  « y » perçue posée
-    3000  fin de la respiration, la passation démarre
-    3820  accueil posé, intro démontée
-
-   LA MASCOTTE EST LE TEMPS ZÉRO DE LA MÊME CADENCE, pas une animation à côté.
-   Elle part à FIRST_MS, les lettres suivent à un STEP_MS d'intervalle comme
-   avant, et elle emprunte LES MÊMES CLASSES que les lettres (.snow-letter /
-   .snow-letter-i) : même profondeur de départ, même perspective, même flou,
-   mêmes trois durées décalées, même courbe d'atterrissage. « Dans la même
-   dynamique » n'est donc pas une ressemblance réglée à l'œil : c'est le même
-   code. Le prix est un temps de plus, 440 ms — l'intro passe de 3,38 s à
-   3,82 s. Le comprimer aurait voulu dire resserrer les lettres, donc changer
-   le rythme qui avait été réglé.
-   La passation reste calée sur l'atterrissage PERÇU (680 ms) et non sur la fin
-   nominale de la transition (1400 ms). Sous --snow-land, cubic-bezier(0.23, 1,
-   0.32, 1), la lettre a fait 95 % de sa course en 48,8 % du temps : les 720 ms
-   qui restent sont un tassement sub-pixel, et les caler dans le temps d'écran
-   serait de l'écran mort. Ils se terminent SOUS la sortie, invisibles.
-   Pour régler au feeling, ne toucher que STEP_MS (± 40 ms) : c'est lui qui
-   porte le rythme. */
-const FIRST_MS = 260;      // avant la première lettre — couvre le premier paint
-const STEP_MS = 440;       // écart entre deux DÉPARTS de lettre
-const LETTER_MS = 1400;    // = transition transform de .snow-letter-i
-const PERCEIVED_MS = 680;  // atterrissage PERÇU (cf. ci-dessus)
-const HOLD_MS = 740;       // le mot complet respire
+/* Rythme de l'intro (ms). 3,80 s du chargement à l'accueil posé — la durée
+   de l'intro précédente, que le rythme avait réglée.
+      260  la première goutte naît — après le premier affichage, pour qu'elle
+           n'apparaisse jamais sur une page encore blanche
+     2360  le logo est net (ENCRE_MS = 2100 : gouttes, liquide, condensation)
+     2980  fin de la respiration, la passation démarre
+     3800  accueil posé, intro démontée
+   620 ms de respiration suffisent à LIRE le logo : c'est une forme qu'on
+   connaît déjà par la barre de navigation. */
+const FIRST_MS = 260;      // avant la première goutte — couvre le premier paint
+const HOLD_MS = 620;       // le logo net respire avant la passation
 const HANDOFF_MS = 820;    // = la plus longue transition de la passation
-const SETTLE_PAD_MS = 50;  // marge avant de retirer le calque d'une lettre posée
 
 const NAV = [
   { label: "Accueil", href: "#top", current: true },
@@ -71,54 +41,13 @@ export default function Accueil() {
     typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const [step, setStep] = useState(reduced ? LETTERS.length : 0);
-  /* la mascotte : 0 cachée, 1 en vol, 2 posée (calque retiré) */
-  const [signe, setSigne] = useState<0 | 1 | 2>(reduced ? 2 : 0);
-  const [landed, setLanded] = useState(reduced ? LETTERS.length : 0);
+  /* l'encre : partie, puis éventuellement sautée à sa fin par un clic */
+  const [encreGo, setEncreGo] = useState(false);
+  const [encreSaut, setEncreSaut] = useState(false);
   /* "intro" → "handoff" (les deux se croisent) → "home" (l'intro sort du DOM) */
   const [phase, setPhase] = useState<"intro" | "handoff" | "home">(reduced ? "home" : "intro");
-  /* bord droit de chaque lettre, relatif au bord gauche du mot */
-  const [edges, setEdges] = useState<number[] | null>(null);
-
-  const wordRef = useRef<HTMLDivElement | null>(null);
-  const letterRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const phaseRef = useRef(phase);
   useEffect(() => { phaseRef.current = phase; }, [phase]);
-
-  /* Mesure. Deux protections contre le piège du rect transformé :
-     — structurelle : le span externe .snow-letter ne porte aucun transform,
-       c'est son enfant qui est scalé en Z. Le rect d'un élément est sa propre
-       boîte, pas l'union de ses descendants, et un transform n'affecte pas la
-       mise en page : on peut donc mesurer en plein vol ;
-     — de garde : on ne mesure que pendant la phase "intro", parce que
-       .snow-intro-stage porte un scale(1.12) pendant la passation, et celui-là,
-       étant un ancêtre, multiplierait bien le rect.
-     Les bords sont relatifs au mot, donc invariants au recentrage en cours.
-     Jamais d'arrondi : offsetWidth est entier, getBoundingClientRect est
-     sub-pixel, et un demi-pixel se voit sur un glyphe de 120 px. */
-  useLayoutEffect(() => {
-    if (reduced) return;
-    let alive = true;
-    const measure = () => {
-      if (!alive || phaseRef.current !== "intro" || !wordRef.current) return;
-      const left = wordRef.current.getBoundingClientRect().left;
-      const next = letterRefs.current.map((el) =>
-        el ? el.getBoundingClientRect().right - left : 0,
-      );
-      if (next.every((n) => n > 0)) setEdges(next);
-    };
-    /* document.fonts.ready attend toutes les polices déclarées, mais on force
-       d'abord la graisse exacte du mot-marque : sans ça, la première mesure
-       peut tomber sur la police de secours. */
-    const fonts = document.fonts;
-    Promise.resolve(fonts?.load('580 1em "Instrument Sans"'))
-      .then(() => fonts?.ready)
-      .then(measure)
-      .catch(measure);
-    measure();
-    window.addEventListener("resize", measure);
-    return () => { alive = false; window.removeEventListener("resize", measure); };
-  }, [reduced]);
 
   useEffect(() => {
     document.documentElement.style.background = "#FFFAFA";
@@ -133,23 +62,17 @@ export default function Accueil() {
     if (reduced) { reveal(); return; }
 
     const timers: number[] = [];
-    /* la mascotte occupe le temps 0, les lettres les temps 1 à 3 */
-    const handoffAt = FIRST_MS + LETTERS.length * STEP_MS + PERCEIVED_MS + HOLD_MS;
+    const handoffAt = FIRST_MS + ENCRE_MS + HOLD_MS;
 
-    timers.push(window.setTimeout(() => setSigne(1), FIRST_MS));
-    timers.push(window.setTimeout(() => setSigne(2), FIRST_MS + LETTER_MS + SETTLE_PAD_MS));
-    LETTERS.forEach((_, i) => {
-      const at = FIRST_MS + (i + 1) * STEP_MS;
-      timers.push(window.setTimeout(() => setStep(i + 1), at));
-      timers.push(window.setTimeout(() => setLanded(i + 1), at + LETTER_MS + SETTLE_PAD_MS));
-    });
+    timers.push(window.setTimeout(() => setEncreGo(true), FIRST_MS));
     timers.push(window.setTimeout(() => { setPhase("handoff"); reveal(); }, handoffAt));
     timers.push(window.setTimeout(() => setPhase("home"), handoffAt + HANDOFF_MS));
 
     /* On ne verrouille jamais l'entrée : un clic ou une touche pendant l'intro
-       saute directement à la passation. Ça se fait sans à-coup précisément
-       parce que tout est en transitions et pas en keyframes — une transition
-       se recible depuis la valeur courante, une keyframe repartirait de zéro. */
+       saute directement à la passation : l'encre se pose net à sa forme
+       finale, et la sortie part de là. La sortie est en transitions et pas en
+       keyframes — une transition se recible depuis la valeur courante, une
+       keyframe repartirait de zéro. */
     const skip = () => {
       /* uniquement pendant l'intro : sans cette garde, le premier clic sur
          l'accueil rejouerait la passation. */
@@ -157,9 +80,8 @@ export default function Accueil() {
       window.removeEventListener("pointerdown", skip);
       window.removeEventListener("keydown", skip);
       timers.forEach(window.clearTimeout);
-      setSigne(2);
-      setStep(LETTERS.length);
-      setLanded(LETTERS.length);
+      setEncreGo(true);
+      setEncreSaut(true);
       setPhase("handoff");
       reveal();
       timers.push(window.setTimeout(() => setPhase("home"), HANDOFF_MS));
@@ -173,17 +95,6 @@ export default function Accueil() {
       window.removeEventListener("keydown", skip);
     };
   }, [reduced]);
-  /* Le décalage qui garde le mot centré pendant qu'il se construit : la moitié
-     de ce qui reste caché à droite. Exact quelles que soient l'approche et les
-     marges, parce qu'il ne compare que des bords réellement rendus — et
-     rigoureusement 0 à la dernière étape, par construction et non par arrondi. */
-  const shift = (() => {
-    if (!edges) return 0;
-    const k = Math.max(step, 1);
-    if (k >= LETTERS.length) return 0;
-    return (edges[LETTERS.length - 1] - edges[k - 1]) / 2;
-  })();
-
   const homeIn = phase !== "intro";
 
   return (
@@ -246,47 +157,11 @@ export default function Accueil() {
         <i className="snow-motif snow-motif-b" />
       </div>
 
-      {/* ── intro « way » ── */}
+      {/* ── intro : l'encre qui devient le logo ── */}
       {phase !== "home" && (
         <div className="snow-intro" aria-hidden>
           <div className={`snow-intro-stage${phase === "handoff" ? " snow-intro--out" : ""}`}>
-            {/* Mascotte au-dessus, mot en dessous : un logo empilé. Le bloc est
-                centré d'un tenant, optiquement, par .snow-intro-lockup ; la
-                mascotte reste sur l'axe pendant que le mot se recentre sous
-                elle à chaque lettre. Elle n'est PAS dans letterRefs : la mesure
-                des bords ne concerne que les lettres. */}
-            <div className="snow-intro-lockup">
-            <span
-              className={
-                "snow-letter snow-intro-signe" +
-                (signe >= 1 ? " snow-letter--in" : "") +
-                (signe >= 2 ? " snow-letter--landed" : "")
-              }
-            >
-              <span className="snow-letter-i">
-                <WayMascotte className="snow-intro-signe-svg" />
-              </span>
-            </span>
-            <div
-              ref={wordRef}
-              className="snow-intro-word"
-              style={{ transform: `translate3d(${shift}px, 0, 0)` }}
-            >
-              {LETTERS.map((ch, i) => (
-                <span
-                  key={ch}
-                  ref={(el) => { letterRefs.current[i] = el; }}
-                  className={
-                    "snow-letter" +
-                    (i < step ? " snow-letter--in" : "") +
-                    (i < landed ? " snow-letter--landed" : "")
-                  }
-                >
-                  <span className="snow-letter-i">{ch}</span>
-                </span>
-              ))}
-            </div>
-            </div>
+            <IntroEncre start={encreGo} skip={encreSaut} />
           </div>
         </div>
       )}
@@ -356,16 +231,20 @@ export default function Accueil() {
           </nav>
         </header>
 
-        {/* Le héros ne contient plus que le titre. Le padding bas le remonte
-            d'environ 3 % de la hauteur d'écran : un bloc centré
-            mathématiquement dans un plein écran se lit toujours trop bas.
-            C'est la seule asymétrie volontaire de la page, et c'est elle qui
-            la fait paraître symétrique. */}
+        {/* Le héros : la promesse, puis ce qu'elle veut dire concrètement. Le
+            padding bas remonte le bloc d'environ 3 % de la hauteur d'écran :
+            un bloc centré mathématiquement dans un plein écran se lit
+            toujours trop bas. C'est la seule asymétrie volontaire de la page,
+            et c'est elle qui la fait paraître symétrique. */}
         <main
           id="top"
           className="snow-rise snow-fade relative flex min-h-[100svh] flex-col items-center justify-center px-6 pb-[clamp(1rem,4svh,3rem)] text-center"
         >
-          <h1 className="snow-display">find your way</h1>
+          <h1 className="snow-display">Votre entreprise mérite un cerveau</h1>
+          <p className="snow-lede">
+            Nous automatisons votre gestion administrative pour libérer votre
+            temps et vous permettre de vous concentrer sur l’essentiel.
+          </p>
         </main>
       </div>
     </div>

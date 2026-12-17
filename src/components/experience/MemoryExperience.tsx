@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import ScribbleButton from "./ScribbleButton";
 import PixelFill from "./PixelFill";
 import ShaderBackground from "./ShaderBackground";
-import { sfxPop, sfxTap, sfxSuccess, sfxHmm, sfxWhoosh, sfxFinale, sfxPixels } from "@/lib/sfx";
 
 /* L'expérience — un film interactif sur la mémoire.
    Chaque « beat » s'enchaîne automatiquement (un clic pendant un texte
@@ -79,12 +78,6 @@ export default function MemoryExperience() {
   const next = useCallback(() => setStep((s) => Math.min(s + 1, SCRIPT.length - 1)), []);
 
   // sons liés aux beats passifs
-  useEffect(() => {
-    if (!beat) return;
-    if (beat.kind === "button2") sfxWhoosh();
-    if (beat.kind === "finale") sfxFinale();
-  }, [beat]);
-
   // enchaînement automatique des beats passifs
   useEffect(() => {
     window.clearTimeout(timer.current);
@@ -110,15 +103,13 @@ export default function MemoryExperience() {
 
   const popButton = () => {
     if (popping) return;
-    sfxPop();
     setPopping(true);
     window.setTimeout(() => { setPopping(false); setStep(2); }, 620);
   };
 
   const answer = (c: string) => {
-    sfxTap();
-    if (c === "Rouge") { sfxSuccess(); setFeedback("*Bonne* réponse"); }
-    else { sfxHmm(); setFeedback("Il était *rouge*."); }
+    if (c === "Rouge") setFeedback("*Bonne* réponse");
+    else setFeedback("Il était *rouge*.");
   };
 
   // un clic pendant un texte / silence fait avancer (jamais pendant une interaction)
@@ -267,7 +258,7 @@ export default function MemoryExperience() {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.9, delay: 1.7 }}
-              onClick={(e) => { e.stopPropagation(); if (!leaving) { sfxPixels(); setLeaving(true); } }}
+              onClick={(e) => { e.stopPropagation(); if (!leaving) setLeaving(true); }}
               className="type-body mt-12 rounded-full border border-white/45 px-8 py-3.5 text-base font-medium text-white transition-colors duration-300 hover:bg-white hover:text-neutral-900"
             >
               Découvrir l'agence

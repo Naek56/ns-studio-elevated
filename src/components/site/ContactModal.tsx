@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, ChevronLeft, ChevronRight, Check } from "lucide-react";
-import { sfxTap, sfxSend } from "@/lib/sfx";
 
 /*
   Prise de rendez-vous : le visiteur laisse son e-mail, choisit une date et un
@@ -88,7 +87,6 @@ export default function ContactModal() {
   }, [open]);
 
   const close = () => {
-    sfxTap();
     setOpen(false);
     window.setTimeout(() => {
       setStatus("idle"); setErrors({}); setEmail(""); setDate(null); setTime(null);
@@ -111,7 +109,6 @@ export default function ContactModal() {
   const atFirstMonth = view.y === today.getFullYear() && view.m === today.getMonth();
 
   const move = (step: number) => {
-    sfxTap();
     setView((v) => {
       const n = new Date(v.y, v.m + step, 1);
       return { y: n.getFullYear(), m: n.getMonth() };
@@ -120,12 +117,10 @@ export default function ContactModal() {
 
   const pickDay = (d: Date) => {
     if (unavailable(d)) return;
-    sfxTap();
     setDate(d);
     setErrors((e) => { const n = { ...e }; delete n.date; return n; });
   };
   const pickTime = (t: string) => {
-    sfxTap();
     setTime(t);
     setErrors((e) => { const n = { ...e }; delete n.date; return n; });
   };
@@ -156,7 +151,6 @@ export default function ContactModal() {
         }),
       });
       if (!res.ok) throw new Error("bad status");
-      sfxSend();
       setStatus("sent");
     } catch {
       setStatus("error");

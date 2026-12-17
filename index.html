@@ -3,9 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>WAY Agency · Studio créatif & intelligence</title>
+    <!-- Le nom sous lequel le site apparaît dans Google : « WAY Agency », sans
+         rien d'autre. Google l'affiche à deux endroits, alimentés par deux
+         sources différentes :
+           · le TITRE (le lien bleu) vient de la balise title ;
+           · le NOM DU SITE (au-dessus de l'adresse) vient d'abord des données
+             structurées WebSite plus bas, puis de og:site_name.
+         Les trois disent la même chose, mot pour mot. Une seule source
+         divergente, et Google peut choisir celle-là. -->
+    <title>WAY Agency</title>
     <meta name="description" content="WAY Agency conçoit des expériences web qui marquent, et a créé Kairos, une intelligence qui observe et anticipe votre marché. Bien plus qu'une agence." />
     <meta name="author" content="WAY Agency" />
+    <!-- Le nom de l'icône quand on ajoute le site à l'écran d'accueil d'un
+         téléphone : sans ces deux lignes, iOS et Android reprennent la balise
+         title. -->
+    <meta name="application-name" content="WAY Agency" />
+    <meta name="apple-mobile-web-app-title" content="WAY Agency" />
     <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#000000" />
 
@@ -15,16 +28,32 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Le mot « way » s'affiche dès 220 ms et le titre juste après : sans
-         préchargement, ils se posent en police de secours puis SAUTENT dans la
-         bonne police au milieu du fondu. -->
+    <!-- Le titre et la barre apparaissent pendant la passation, en fondu :
+         sans préchargement, ils risquent de se poser en police de secours puis
+         de SAUTER dans la bonne police au milieu du fondu. -->
     <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/instrumentsans/v4/pxiTypc9vsFDm051Uf6KVwgkfoSxQ0GsQv8ToedPibnr0SZe1Q.woff2" />
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@300;400;500&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500&family=Instrument+Sans:wght@400..700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500;1,6..72,600&family=Poppins:ital,wght@0,400;0,500;0,600;0,700;0,800&family=Work+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
 
-    <meta property="og:title" content="WAY Agency · Studio créatif & intelligence" />
+    <meta property="og:site_name" content="WAY Agency" />
+    <meta property="og:title" content="WAY Agency" />
     <meta property="og:description" content="Votre concurrent sait ce qui se passe sur son site. Et vous ?" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="fr_FR" />
+
+    <!-- Données structurées WebSite : c'est la source que Google consulte EN
+         PREMIER pour le nom du site. `url` doit être la page d'accueil, sur le
+         domaine déclaré par sitemap.xml et robots.txt — si le site change de
+         domaine, ces trois adresses changent ensemble. Pas d'`alternateName` :
+         c'est un nom de repli que Google peut afficher, et le nom voulu est
+         « WAY Agency », sans variante. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "WAY Agency",
+        "url": "https://ns-studio.lovable.app/"
+      }
+    </script>
   </head>
 
   <body>

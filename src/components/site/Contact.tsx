@@ -2,7 +2,6 @@ import { useEffect, useRef } from "react";
 import { ArrowUpRight } from "lucide-react";
 import Footer from "./Footer";
 import { openContact } from "./ContactModal";
-import { sfxTap } from "@/lib/sfx";
 import { gsap, REDUCED } from "@/lib/gsapSetup";
 import CloudDecor, { type CloudDeco } from "./CloudDecor";
 
@@ -40,7 +39,7 @@ export default function Contact() {
           Vous ne le <span className="mark-select mk-d">regretterez</span> pas.
         </h2>
         <button
-          onClick={() => { sfxTap(); openContact(); }}
+          onClick={() => openContact()}
           className="c-in type-body group mt-9 inline-flex items-center gap-2 rounded-full border border-white/45 px-7 py-3.5 text-base font-medium text-white opacity-0 transition-colors duration-300 hover:bg-white hover:text-neutral-900"
         >
           Démarrer un projet

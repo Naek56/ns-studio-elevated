@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { getConsent, setConsent, startKairosTracking, type ConsentValue } from "@/lib/consent";
-import { sfxTap, sfxSuccess } from "@/lib/sfx";
 
 /* Bannière de consentement — minimale : un titre, une phrase, deux boutons.
    Signature WAY : un liseré bleu lumineux en haut de la carte. */
@@ -47,12 +46,11 @@ export default function CookieBanner() {
   }, []);
 
   const choose = (value: ConsentValue) => {
-    if (value === "accepted") sfxSuccess(); else sfxTap();
     setConsent(value);
     setOpen(false);
   };
   // fermeture sans choix : la bannière reviendra à la prochaine visite
-  const dismiss = () => { sfxTap(); setOpen(false); };
+  const dismiss = () => setOpen(false);
 
   return (
     <AnimatePresence>
