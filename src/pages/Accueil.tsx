@@ -231,16 +231,20 @@ export default function Accueil() {
           </nav>
         </header>
 
-        {/* Le héros ne contient plus que le titre. Le padding bas le remonte
-            d'environ 3 % de la hauteur d'écran : un bloc centré
-            mathématiquement dans un plein écran se lit toujours trop bas.
-            C'est la seule asymétrie volontaire de la page, et c'est elle qui
-            la fait paraître symétrique. */}
+        {/* Le héros : la promesse, puis ce qu'elle veut dire concrètement. Le
+            padding bas remonte le bloc d'environ 3 % de la hauteur d'écran :
+            un bloc centré mathématiquement dans un plein écran se lit
+            toujours trop bas. C'est la seule asymétrie volontaire de la page,
+            et c'est elle qui la fait paraître symétrique. */}
         <main
           id="top"
           className="snow-rise snow-fade relative flex min-h-[100svh] flex-col items-center justify-center px-6 pb-[clamp(1rem,4svh,3rem)] text-center"
         >
-          <h1 className="snow-display">find your way</h1>
+          <h1 className="snow-display">Votre entreprise mérite un cerveau</h1>
+          <p className="snow-lede">
+            Nous automatisons votre gestion administrative pour libérer votre
+            temps et vous permettre de vous concentrer sur l’essentiel.
+          </p>
         </main>
       </div>
     </div>

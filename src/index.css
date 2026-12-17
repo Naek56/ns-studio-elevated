@@ -540,6 +540,8 @@
   --snow-tk-display: -0.028em;  /* titre ~68 px       */
   --snow-tk-italic:  -0.012em;  /* le serif italique est déjà chassé serré */
   --snow-tk-lede:    -0.004em;  /* sous-titre ~19 px  */
+  /* le corps du titre, partagé : le descriptif en déduit sa largeur */
+  --snow-corps-titre: clamp(2rem, min(9.4vw, 10svh), 4.5rem);
   --snow-tk-ui:       0.005em;  /* 14-15 px : un cheveu positif */
 
   /* courbes */
@@ -560,27 +562,40 @@
 
 
 /* ── Le titre ─────────────────────────────────────────────────────────────
-   Instrument Sans — la MÊME famille que le mot-marque de l'intro. La page
-   n'a donc plus qu'une voix : le « way » qui se pose à l'ouverture et le titre
-   qui lui succède sont écrits de la même main, et la passation ne change plus
-   de police au milieu. Inter n'a plus de porteur et quitte le projet, lien
-   Google Fonts et préchargement compris — une famille de moins à charger.
+   Instrument Sans, la famille de toute l'interface : la page n'a qu'une voix.
 
    LA GRAISSE EST À 650 ET NON 600. Instrument Sans est un peu plus étroite
    qu'Inter et ses fûts sont plus fins à corps égal ; à 600 le titre perdait
    de la présence en changeant de famille, ce qui n'était pas demandé. 650 le
    ramène au poids d'encre qu'il avait.
 
-   L'approche est à -0,028 em, comme le titre l'avait du temps du grotesque :
-   le plancher de craft est à -0,04 em, et entre -0,02 et -0,03 le texte se
-   tient sans que les fûts se touchent. Le titre tient sur UNE ligne de 320 à
-   1920 px, donc aucun cas à deux lignes à traiter. */
+   L'approche est à -0,028 em : le plancher de craft est à -0,04 em, et entre
+   -0,02 et -0,03 le texte se tient sans que les fûts se touchent.
+
+   DEUX LIGNES, TOUJOURS LES MÊMES. « Votre entreprise / mérite un cerveau ».
+   Mesuré dans cette police : 7,26 em et 8,03 em, la phrase entière 15,46 em.
+   Une largeur maximale de 9,5 em n'autorise qu'UNE coupure — « Votre
+   entreprise mérite » fait 10,9 em et ne passe pas — donc le titre se coupe
+   au même endroit sur tous les écrans, là où la phrase respire : le sujet,
+   puis ce qu'il mérite. Le max-width est en em : il suit le corps.
+
+   LE CORPS. 9,4 vw borné entre 32 et 72 px. Le plancher est dicté par la
+   ligne la plus longue : 8,03 em doit tenir dans 320 px moins les deux
+   marges de 24 px, soit 272 px — à 32 px de corps, elle fait 257 px. Le
+   `min(…, 10svh)` protège les téléphones en paysage : sur 844 × 390, la
+   largeur seule donnerait 72 px, et le titre mangerait la moitié de l'écran.
+
+   L'interligne descend à 1,06 : deux lignes de display espacées comme du
+   texte courant se lisent comme deux titres. Les accents de « mérite » ne
+   touchent pas le jambage du « p » d'« entreprise » : les lignes étant
+   centrées, ils ne tombent pas à la même abscisse. */
 .snow-display {
   font-family: "Instrument Sans", "Instrument Sans Fallback",
                ui-sans-serif, system-ui, sans-serif;
-  font-size: clamp(2rem, 5.2vw, 4rem);
+  font-size: var(--snow-corps-titre);
+  max-width: 9.5em;
   font-weight: 650;
-  line-height: 1.12;
+  line-height: 1.06;
   letter-spacing: -0.028em;
   margin: 0;
   font-size-adjust: ex-height 0.51;   /* no-op une fois Instrument chargée ; cale le secours */
@@ -602,8 +617,63 @@
    p/2, d'où p = 2 × 0,0213 = 0,0426 em. Résidus après correction : -0,11 /
    +0,12 / -0,10 / +0,07 px.
    La valeur est propre à CETTE police et à CE texte. Elle valait 0,018 em du
-   temps d'Inter : à remesurer dès que l'un des deux change. */
+   temps d'Inter : à remesurer dès que l'un des deux change.
+   Remesurée sur « Votre entreprise / mérite un cerveau », ligne par ligne, de
+   320 à 1920 px : chaque ligne tombe entre -0,25 et -0,5 px de l'axe. La
+   correction tient, on la garde telle quelle. */
 .snow-display { padding-inline-end: 0.0426em; }
+
+/* ── Le descriptif ────────────────────────────────────────────────────────
+   Ce que la promesse veut dire, en une phrase. Il doit se lire APRÈS le
+   titre, jamais contre lui : trois écarts le placent en second.
+     · le corps : 16 à 19 px, contre 32 à 72 pour le titre — un rapport de 2
+       à 3,8, assez pour qu'aucun des deux ne dispute la hiérarchie ;
+     · la graisse : 420 contre 650 ;
+     · l'encre : 84 % du noir du titre.
+   L'ENCRE EST MESURÉE, PAS CHOISIE. Contraste pris contre le pixel de fond le
+   plus SOMBRE derrière le texte (texte masqué, trois instants de la dérive des
+   motifs, à 320, 390 et 1440 px) : à 70 %, 5,4:1 au pire — AA, pas AAA ; à
+   80 %, 7,1:1, trop juste pour un fond qui bouge ; à 84 %, 7,9:1 au pire,
+   au-dessus du plancher AAA de 7:1 pour du texte courant avec de la marge.
+   16 px au minimum : c'est le corps sous lequel iOS zoome sur un champ, et
+   en dessous duquel une phrase de 125 signes devient une corvée sur
+   téléphone.
+
+   LARGEUR : jamais plus large que le titre. Sa ligne la plus longue,
+   « mérite un cerveau », fait 8,03 fois son corps ; le descriptif s'y borne,
+   et à 34 em sur grand écran. Sans cette borne, sur un téléphone de 390 px,
+   le descriptif (338 px) débordait le titre (295 px) : la silhouette du bloc
+   s'élargissait vers le bas, et la ligne du milieu frôlait les bords.
+   Avec elle, le bloc se resserre ou garde sa largeur en descendant, jamais
+   l'inverse. Sur ordinateur, la phrase (56,6 em) tient en deux lignes
+   équilibrées, un peu plus courtes que le titre ; sur téléphone, en quatre,
+   que `text-wrap: balance` empêche de finir sur un mot orphelin.
+
+   L'ÉCART avec le titre est en em du descriptif, et grandit avec lui :
+   1,25 em, soit 20 px sur téléphone et 24 px sur ordinateur. */
+.snow-lede {
+  margin: 1.25em 0 0;
+  max-width: min(34em, calc(8.03 * var(--snow-corps-titre)));
+  font-family: "Instrument Sans", "Instrument Sans Fallback",
+               ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(1rem, 0.9rem + 0.35vw, 1.1875rem);
+  font-weight: 420;
+  line-height: 1.55;
+  letter-spacing: var(--snow-tk-lede);
+  color: rgba(15, 15, 15, 0.84);
+  text-wrap: balance;
+  hyphens: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* TÉLÉPHONE EN PAYSAGE : la hauteur passe avant la silhouette. Sur 844 × 390,
+   borné à la largeur du titre, le descriptif tombait sur quatre lignes et le
+   bloc remontait à 16 px de la barre de navigation. Ici il reprend sa largeur
+   de lecture et tient en deux lignes. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .snow-lede { max-width: 34em; }
+}
 
 /* Interface : 14-15 px, approche très légèrement positive — l'inverse du
    display, parce qu'aux petits corps les contreformes se referment. */
@@ -1305,10 +1375,12 @@
    pointeur, aucune tuile ne pourrait jamais être survolée : le survol
    s'arrêterait sur un <main> vide. Il le laisse donc traverser, et seuls les
    éléments qui ont quelque chose à en faire le reprennent — la barre de nav
-   (donc ses liens et son bouton) et le titre, pour qu'il reste sélectionnable. */
+   (donc ses liens et son bouton), le titre et le descriptif, pour qu'ils
+   restent sélectionnables. */
 .snow-home { position: relative; z-index: 1; pointer-events: none; }
 .snow-home header,
-.snow-home h1 { pointer-events: auto; }
+.snow-home h1,
+.snow-home .snow-lede { pointer-events: auto; }
 
 /* Le fondu est porté par les ENFANTS, jamais par le conteneur. Une opacité
    < 1 est, avec `filter`, le déclencheur n°1 de « backdrop root » : sur un
