@@ -1325,14 +1325,15 @@
 @keyframes souffle-b { from { opacity: 1; } to { opacity: 0.28; } }
 
 
-/* ── Intro : l'encre qui devient le logo ───────────────────────────────────
+/* ── Intro : l'encre qui devient la mascotte et « way » ────────────────────
    L'animation elle-même vit dans IntroEncre.tsx (le filtre d'encre et sa
-   chronologie). Ici, seulement la scène et les boîtes :
+   chronologie), la géométrie dans introGeometrie.ts. Ici, seulement la scène
+   et les boîtes :
      .snow-intro             plein écran, centre la scène, ne bouge jamais
       .snow-intro-stage      porte UNIQUEMENT la sortie (la passation)
-       .snow-encre           la boîte du logo : taille et proportions
-        .snow-encre-liquide  le SVG filtré, qui déborde de sa marge de flou
-        .snow-encre-net      le logo vectoriel net, posé exactement dessus */
+       .snow-encre           la boîte du bloc : son corps, donc sa taille
+        .snow-encre-couche   les deux SVG superposés — liquide, puis net —
+                             qui débordent de leur marge de flou */
 .snow-intro {
   position: fixed;
   inset: 0;
@@ -1353,41 +1354,26 @@
   will-change: transform, opacity, filter;
 }
 
-/* LA TAILLE DU LOGO. 34 % de la largeur d'écran, bornée : 440 px au plus sur
-   grand écran (au-delà, un logo seul au milieu d'un écran vide devient une
-   affiche), 220 px au moins sur téléphone — c'est le plancher pour que
-   « Agency », dont la hauteur d'x vaut 15,6 % de celle du logo, reste lisible
-   (13,7 px de hauteur d'x à 220 px de large). Sur un téléphone de 390 px,
-   le logo occupe 56 % de la largeur ; à 320 px, 69 %.
-   Les proportions sont celles du tracé, 159,76 × 64 : la boîte EST l'encre
-   du logo, donc centrer la boîte centre le logo, sans compensation. */
+/* LA TAILLE DU BLOC. Son corps — celui du mot « way » — vaut 18 % de la
+   largeur d'écran, borné entre 64 et 120 px : 120 px est le corps du mot de
+   l'intro d'origine. Sur téléphone, un premier réglage à 15 vw donnait un
+   bloc de 110 px de large sur 390 : lisible, mais les gouttelettes n'y
+   faisaient que 6 px et la tache se perdait au milieu de l'écran. À 18 vw,
+   132 × 127 px. La largeur et les proportions sont posées par le composant, depuis
+   la géométrie générée : la boîte EST l'encre du bloc, donc centrer la boîte
+   centre le bloc, sans compensation. */
 .snow-encre {
   position: relative;
-  width: clamp(220px, 34vw, 440px);
-  aspect-ratio: 159.76 / 64;
+  font-size: clamp(4rem, 18vw, 7.5rem);
   color: #0F0F0F;
 }
 
-/* Le SVG filtré déborde de 30 unités de chaque côté : le flou s'étale sur
-   ~3σ, et un filtre rogné par sa propre boîte dessinerait des bords droits
-   dans le liquide. Les pourcentages convertissent ces 30 unités en fraction
-   de la boîte du logo, quelle que soit sa taille à l'écran. */
-.snow-encre-liquide {
+/* Les deux couches — liquide et nette — sont superposées au pixel, et
+   débordent de la boîte de la marge de flou : un filtre rogné par sa propre
+   boîte dessinerait des bords droits dans le liquide. */
+.snow-encre-couche {
   position: absolute;
-  left: calc(-30 / 159.76 * 100%);
-  top: calc(-30 / 64 * 100%);
-  width: calc(219.76 / 159.76 * 100%);
-  height: calc(124 / 64 * 100%);
   overflow: visible;
-}
-.snow-encre-net {
-  position: absolute;
-  inset: 0;
-}
-.snow-encre-net > svg {
-  display: block;
-  width: 100%;
-  height: 100%;
 }
 
 /* ── La passation ────────────────────────────────────────────────────────

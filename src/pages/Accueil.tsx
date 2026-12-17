@@ -6,27 +6,26 @@ import IntroEncre, { ENCRE_MS } from "@/components/site/IntroEncre";
 
 /* Accueil « neige » — fond #FFFAFA, encre #0F0F0F.
 
-   Intro : une goutte d'encre noire se condense en logo de l'agence (voir
-   IntroEncre). Elle remplace l'ancienne intro, où « way » arrivait lettre par
-   lettre sous la mascotte : le logo complet contient déjà les deux, et les
-   montrer à la suite aurait fait voir la marque deux fois.
+   Intro : une tache d'encre noire devient la mascotte et « way » — la
+   composition de l'intro d'origine, mais née d'un liquide (voir IntroEncre).
 
    Passation : le logo se dématérialise PENDANT que l'accueil se matérialise.
    Il n'y a jamais d'image morte entre les deux, et le fond ne bouge pas
    puisqu'il est commun aux deux phases — une seule instance dans le DOM,
    jamais conditionnée par la phase, jamais remontée. */
 
-/* Rythme de l'intro (ms). 3,80 s du chargement à l'accueil posé — la durée
-   de l'intro précédente, que le rythme avait réglée.
-      260  la première goutte naît — après le premier affichage, pour qu'elle
+/* Rythme de l'intro (ms). 3,3 s du chargement à l'accueil posé — « environ
+   3 secondes », passation comprise.
+      200  la tache naît — après le premier affichage, pour qu'elle
            n'apparaisse jamais sur une page encore blanche
-     2360  le logo est net (ENCRE_MS = 2100 : gouttes, liquide, condensation)
-     2980  fin de la respiration, la passation démarre
-     3800  accueil posé, intro démontée
-   620 ms de respiration suffisent à LIRE le logo : c'est une forme qu'on
-   connaît déjà par la barre de navigation. */
-const FIRST_MS = 260;      // avant la première goutte — couvre le premier paint
-const HOLD_MS = 620;       // le logo net respire avant la passation
+     2100  le bloc est net (ENCRE_MS = 1900 : tache, coulure, condensation)
+     2480  fin de la respiration, la passation démarre
+     3300  accueil posé, intro démontée
+   380 ms de respiration suffisent : la mascotte et « way » se lisent déjà
+   pendant la condensation, le temps de pause n'a plus à servir à les
+   découvrir. */
+const FIRST_MS = 200;      // avant la tache — couvre le premier paint
+const HOLD_MS = 380;       // le bloc net respire avant la passation
 const HANDOFF_MS = 820;    // = la plus longue transition de la passation
 
 const NAV = [
