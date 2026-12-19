@@ -5,8 +5,7 @@ import { X, ChevronLeft, ChevronRight, Check } from "lucide-react";
 
 /*
   Prise de rendez-vous, dans la DA du site : noir #0F0F0F sur blanc neige
-  #FFFAFA, Instrument Sans, la texture des lames de l'accueil sur la carte
-  (styles .way-rdv-* dans index.css). Aucune couleur : le choix se lit en
+  #FFFAFA uni, Instrument Sans (styles .way-rdv-* dans index.css). Aucune couleur : le choix se lit en
   noir plein, l'erreur en noir appuyé, souligné.
 
   Le visiteur laisse son e-mail, choisit une date et un
