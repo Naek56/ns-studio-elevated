@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import ContactModal, { openContact } from "@/components/site/ContactModal";
 import { Tiles } from "@/components/ui/tiles";
 import WayLogo from "@/components/site/WayLogo";
@@ -6,27 +6,53 @@ import IntroEncre, { ENCRE_MS } from "@/components/site/IntroEncre";
 
 /* Accueil « neige » — fond #FFFAFA, encre #0F0F0F.
 
-   Intro : une tache d'encre noire devient la mascotte et « way » — la
-   composition de l'intro d'origine, mais née d'un liquide (voir IntroEncre).
+   Intro, en deux temps :
+     1. une tache d'encre noire devient la mascotte (voir IntroEncre) ;
+     2. « way » se pose sous elle lettre par lettre, chaque lettre arrivant du
+        fond de la scène (perspective + translateZ négatif, floue parce que
+        hors du plan de netteté) — le mouvement de l'intro d'origine, dans sa
+        police, Instrument Sans. Le mot reste optiquement centré pendant qu'il
+        s'allonge : on mesure le bord droit de chaque lettre une fois la police
+        chargée, puis on décale la rangée de la moitié de ce qui reste caché à
+        droite.
 
    Passation : le logo se dématérialise PENDANT que l'accueil se matérialise.
    Il n'y a jamais d'image morte entre les deux, et le fond ne bouge pas
    puisqu'il est commun aux deux phases — une seule instance dans le DOM,
    jamais conditionnée par la phase, jamais remontée. */
 
-/* Rythme de l'intro (ms). 3,3 s du chargement à l'accueil posé — « environ
-   3 secondes », passation comprise.
-      200  la tache naît — après le premier affichage, pour qu'elle
+const LETTERS = ["w", "a", "y"] as const;
+
+/* Le titre, mot par mot : chaque mot sort du flou à son tour. Deux lignes
+   écrites en dur — la coupure ne dépend ni de la largeur d'écran ni d'une
+   largeur maximale réglée au dixième d'em. */
+const TITRE = [["votre", "entreprise"], ["mérite", "un", "cerveau"]] as const;
+
+/* Rythme de l'intro (ms depuis le chargement). 4,9 s jusqu'à l'accueil posé.
+      250  la tache naît — après le premier affichage, pour qu'elle
            n'apparaisse jamais sur une page encore blanche
-     2100  le bloc est net (ENCRE_MS = 1900 : tache, coulure, condensation)
-     2480  fin de la respiration, la passation démarre
-     3300  accueil posé, intro démontée
-   380 ms de respiration suffisent : la mascotte et « way » se lisent déjà
-   pendant la condensation, le temps de pause n'a plus à servir à les
-   découvrir. */
-const FIRST_MS = 200;      // avant la tache — couvre le premier paint
-const HOLD_MS = 380;       // le bloc net respire avant la passation
-const HANDOFF_MS = 820;    // = la plus longue transition de la passation
+     1500  départ « w » — la mascotte finit de se condenser pendant que les
+           lettres arrivent : les deux temps se chevauchent, il n'y a pas
+           d'attente entre eux
+     1980  départ « a »
+     2460  départ « y »
+     2350  mascotte nette (ENCRE_MS = 2100)
+     3260  « y » perçue posée
+     4080  fin de la respiration, la passation démarre
+     4900  intro démontée ; le titre finit de sortir du flou à 5,9 s
+   La passation reste calée sur l'atterrissage PERÇU d'une lettre (800 ms) et
+   non sur la fin nominale de sa transition (1700 ms) : sous --snow-land, la
+   lettre a fait 95 % de sa course à mi-temps, le reste est un tassement
+   sub-pixel qui se termine SOUS la sortie. */
+const FIRST_MS = 250;      // avant la tache — couvre le premier paint
+const LETTERS_AT = 1250;   // départ de « w », compté depuis la tache
+const STEP_MS = 480;       // écart entre deux DÉPARTS de lettre
+const LETTER_MS = 1700;    // = transition transform de .snow-letter-i
+const PERCEIVED_MS = 800;  // atterrissage PERÇU (cf. ci-dessus)
+const HOLD_MS = 820;       // le logo complet respire
+const HANDOFF_MS = 820;    // = la plus longue transition de la sortie de l'intro
+const TITLE_MS = 1850;     // = dernier mot du titre : délai + transition
+const SETTLE_PAD_MS = 50;  // marge avant de retirer le calque d'une lettre posée
 
 const NAV = [
   { label: "Accueil", href: "#top", current: true },
@@ -43,10 +69,51 @@ export default function Accueil() {
   /* l'encre : partie, puis éventuellement sautée à sa fin par un clic */
   const [encreGo, setEncreGo] = useState(false);
   const [encreSaut, setEncreSaut] = useState(false);
+  const [step, setStep] = useState(reduced ? LETTERS.length : 0);
+  const [landed, setLanded] = useState(reduced ? LETTERS.length : 0);
   /* "intro" → "handoff" (les deux se croisent) → "home" (l'intro sort du DOM) */
   const [phase, setPhase] = useState<"intro" | "handoff" | "home">(reduced ? "home" : "intro");
+  /* le titre a fini de sortir du flou : on retire ses calques */
+  const [settled, setSettled] = useState(reduced);
+  /* bord droit de chaque lettre, relatif au bord gauche du mot */
+  const [edges, setEdges] = useState<number[] | null>(null);
+
+  const wordRef = useRef<HTMLDivElement | null>(null);
+  const letterRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const phaseRef = useRef(phase);
   useEffect(() => { phaseRef.current = phase; }, [phase]);
+
+  /* Mesure. Deux protections contre le piège du rect transformé :
+     — structurelle : le span externe .snow-letter ne porte aucun transform,
+       c'est son enfant qui est scalé en Z. Le rect d'un élément est sa propre
+       boîte, pas l'union de ses descendants, et un transform n'affecte pas la
+       mise en page : on peut donc mesurer en plein vol ;
+     — de garde : on ne mesure que pendant la phase "intro", parce que
+       .snow-intro-stage porte un scale(1.12) pendant la passation.
+     Les bords sont relatifs au mot, donc invariants au recentrage en cours.
+     Jamais d'arrondi : un demi-pixel se voit sur un glyphe de 120 px. */
+  useLayoutEffect(() => {
+    if (reduced) return;
+    let alive = true;
+    const measure = () => {
+      if (!alive || phaseRef.current !== "intro" || !wordRef.current) return;
+      const left = wordRef.current.getBoundingClientRect().left;
+      const next = letterRefs.current.map((el) =>
+        el ? el.getBoundingClientRect().right - left : 0,
+      );
+      if (next.every((n) => n > 0)) setEdges(next);
+    };
+    /* on force la graisse exacte du mot : sans ça, la première mesure peut
+       tomber sur la police de secours. */
+    const fonts = document.fonts;
+    Promise.resolve(fonts?.load('580 1em "Instrument Sans"'))
+      .then(() => fonts?.ready)
+      .then(measure)
+      .catch(measure);
+    measure();
+    window.addEventListener("resize", measure);
+    return () => { alive = false; window.removeEventListener("resize", measure); };
+  }, [reduced]);
 
   useEffect(() => {
     document.documentElement.style.background = "#FFFAFA";
@@ -61,17 +128,25 @@ export default function Accueil() {
     if (reduced) { reveal(); return; }
 
     const timers: number[] = [];
-    const handoffAt = FIRST_MS + ENCRE_MS + HOLD_MS;
+    const lettersAt = FIRST_MS + LETTERS_AT;
+    const handoffAt = lettersAt + (LETTERS.length - 1) * STEP_MS + PERCEIVED_MS + HOLD_MS;
 
     timers.push(window.setTimeout(() => setEncreGo(true), FIRST_MS));
+    LETTERS.forEach((_, i) => {
+      const at = lettersAt + i * STEP_MS;
+      timers.push(window.setTimeout(() => setStep(i + 1), at));
+      timers.push(window.setTimeout(() => setLanded(i + 1), at + LETTER_MS + SETTLE_PAD_MS));
+    });
     timers.push(window.setTimeout(() => { setPhase("handoff"); reveal(); }, handoffAt));
     timers.push(window.setTimeout(() => setPhase("home"), handoffAt + HANDOFF_MS));
+    timers.push(window.setTimeout(() => setSettled(true), handoffAt + TITLE_MS));
 
     /* On ne verrouille jamais l'entrée : un clic ou une touche pendant l'intro
-       saute directement à la passation : l'encre se pose net à sa forme
-       finale, et la sortie part de là. La sortie est en transitions et pas en
-       keyframes — une transition se recible depuis la valeur courante, une
-       keyframe repartirait de zéro. */
+       saute directement à la passation : la mascotte se pose nette, les
+       lettres finissent leur course depuis leur position courante, et la
+       sortie part de là. Tout est en transitions et pas en keyframes — une
+       transition se recible depuis la valeur courante, une keyframe
+       repartirait de zéro. */
     const skip = () => {
       /* uniquement pendant l'intro : sans cette garde, le premier clic sur
          l'accueil rejouerait la passation. */
@@ -81,9 +156,12 @@ export default function Accueil() {
       timers.forEach(window.clearTimeout);
       setEncreGo(true);
       setEncreSaut(true);
+      setStep(LETTERS.length);
+      setLanded(LETTERS.length);
       setPhase("handoff");
       reveal();
       timers.push(window.setTimeout(() => setPhase("home"), HANDOFF_MS));
+      timers.push(window.setTimeout(() => setSettled(true), TITLE_MS));
     };
     window.addEventListener("pointerdown", skip);
     window.addEventListener("keydown", skip);
@@ -94,7 +172,20 @@ export default function Accueil() {
       window.removeEventListener("keydown", skip);
     };
   }, [reduced]);
+
+  /* Le décalage qui garde le mot centré pendant qu'il se construit : la moitié
+     de ce qui reste caché à droite. Exact quelles que soient l'approche et les
+     marges, parce qu'il ne compare que des bords réellement rendus — et
+     rigoureusement 0 à la dernière étape, par construction et non par arrondi. */
+  const shift = (() => {
+    if (!edges) return 0;
+    const k = Math.max(step, 1);
+    if (k >= LETTERS.length) return 0;
+    return (edges[LETTERS.length - 1] - edges[k - 1]) / 2;
+  })();
+
   const homeIn = phase !== "intro";
+  let motIndex = 0;
 
   return (
     <div className="snow relative min-h-[100svh] overflow-hidden">
@@ -156,18 +247,45 @@ export default function Accueil() {
         <i className="snow-motif snow-motif-b" />
       </div>
 
-      {/* ── intro : l'encre qui devient le logo ── */}
+      {/* ── intro : la mascotte à l'encre, puis « way » lettre par lettre ── */}
       {phase !== "home" && (
         <div className="snow-intro" aria-hidden>
           <div className={`snow-intro-stage${phase === "handoff" ? " snow-intro--out" : ""}`}>
-            <IntroEncre start={encreGo} skip={encreSaut} />
+            {/* Mascotte au-dessus, mot en dessous : un logo empilé. Le bloc est
+                centré d'un tenant par .snow-intro-lockup ; la mascotte reste
+                sur l'axe pendant que le mot se recentre sous elle à chaque
+                lettre. */}
+            <div className="snow-intro-lockup">
+              <div className="snow-intro-signe">
+                <IntroEncre start={encreGo} skip={encreSaut} />
+              </div>
+              <div
+                ref={wordRef}
+                className="snow-intro-word"
+                style={{ transform: `translate3d(${shift}px, 0, 0)` }}
+              >
+                {LETTERS.map((ch, i) => (
+                  <span
+                    key={ch}
+                    ref={(el) => { letterRefs.current[i] = el; }}
+                    className={
+                      "snow-letter" +
+                      (i < step ? " snow-letter--in" : "") +
+                      (i < landed ? " snow-letter--landed" : "")
+                    }
+                  >
+                    <span className="snow-letter-i">{ch}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       )}
 
       {/* ── accueil ── */}
       <div
-        className={`snow-home${homeIn ? " snow-home--in" : ""}${phase === "home" ? " snow-home--settled" : ""}`}
+        className={`snow-home${homeIn ? " snow-home--in" : ""}${phase === "home" ? " snow-home--home" : ""}${settled ? " snow-home--settled" : ""}`}
         /* invisible ne veut pas dire inatteignable : sans `inert`, la
            tabulation entre dans un accueil qu'on ne voit pas encore. */
         {...(phase === "intro" ? ({ inert: "" } as Record<string, string>) : {})}
@@ -230,22 +348,32 @@ export default function Accueil() {
           </nav>
         </header>
 
-        {/* Le héros : la promesse, puis ce qu'elle veut dire concrètement. Le
-            padding bas remonte le bloc d'environ 3 % de la hauteur d'écran :
-            un bloc centré mathématiquement dans un plein écran se lit
-            toujours trop bas. C'est la seule asymétrie volontaire de la page,
-            et c'est elle qui la fait paraître symétrique. */}
+        {/* Le héros : la promesse, seule. Le padding bas remonte le bloc
+            d'environ 3 % de la hauteur d'écran : un bloc centré
+            mathématiquement dans un plein écran se lit toujours trop bas.
+            C'est la seule asymétrie volontaire de la page, et c'est elle qui
+            la fait paraître symétrique.
+            Pas de .snow-fade ici : chaque mot du titre porte sa propre
+            opacité, avec son flou. */}
         <main
           id="top"
-          className="snow-rise snow-fade relative flex min-h-[100svh] flex-col items-center justify-center px-6 pb-[clamp(1rem,4svh,3rem)] text-center"
+          className="snow-rise relative flex min-h-[100svh] flex-col items-center justify-center px-6 pb-[clamp(1rem,4svh,3rem)] text-center"
         >
-          <h1 className="snow-display">
-            Votre entreprise mérite un <span className="snow-script">cerveau</span>
+          <h1 className="snow-display" aria-label="votre entreprise mérite un cerveau">
+            {TITRE.map((ligne, l) => (
+              <span key={l} className="snow-ligne" aria-hidden>
+                {ligne.map((mot, i) => {
+                  const n = motIndex++;
+                  return (
+                    <span key={mot}>
+                      {i > 0 && " "}
+                      <span className="snow-mot" style={{ "--i": n } as CSSProperties}>{mot}</span>
+                    </span>
+                  );
+                })}
+              </span>
+            ))}
           </h1>
-          <p className="snow-lede">
-            Nous automatisons votre gestion administrative pour libérer votre
-            temps et vous permettre de vous concentrer sur l’essentiel.
-          </p>
         </main>
       </div>
     </div>
