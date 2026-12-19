@@ -1,152 +1,167 @@
 import { useCallback, useEffect, useRef } from "react";
-import { INTRO_H, INTRO_W, LETTRES, LIGNE_MOT, MASCOTTE } from "./introGeometrie";
+import { MASCOTTE } from "./introGeometrie";
 
-/* L'intro : une tache d'encre noire qui devient la mascotte et « way ».
+/* L'intro, premier temps : une tache d'encre noire qui devient la mascotte.
+   Les lettres de « way » suivent, une par une, en vrai texte — elles vivent
+   dans Accueil, pas ici.
 
    LE PRINCIPE. Tout ce qui est dessiné ici passe dans un filtre d'ENCRE : un
    flou gaussien, puis un seuil sur l'alpha. Le flou fait couler les formes les
    unes vers les autres ; le seuil coupe net là où l'alpha flouté passe la
    moitié. Deux gouttes qui s'approchent se touchent donc par un pont avant de
-   fusionner, et une goutte qui se détache s'étire en filet avant de casser —
-   c'est ce qui se lit comme un liquide, et pas comme un flou.
+   fusionner — c'est ce qui se lit comme un liquide, et pas comme un flou.
 
-   LA SÉQUENCE (ms depuis le départ, 1900 au total) :
-     0 → 400      une tache naît là où sera le ventre de la mascotte ;
-     220 → 640    une coulure s'en détache et descend jusqu'à la ligne du mot ;
-                  la tache s'étire vers le bas en la lâchant, puis se détend, et
-                  un FILET relie les deux avant de s'amincir et de casser ;
-     600 → 1060   arrivée, elle se divise en trois gouttelettes qui glissent
-                  vers la place de « w », « a », « y » — une à une, 60 ms
-                  d'écart, la cadence des lettres de l'intro d'origine ;
-     420 → 1300   la mascotte sort de la tache, en grandissant depuis son
-                  ventre ;
-     840 → 1580   chaque lettre sort de sa gouttelette, à son tour ;
-     650 → 1700   pendant tout ce temps, le flou décroît : le liquide se
-                  CONDENSE en formes nettes.
-   Puis le bloc net (mêmes tracés, sans filtre) monte par-dessus, et la
-   version liquide est retirée. Au seuil de 0,5, un contour flouté puis seuillé
-   tombe exactement sur le contour d'origine : la bascule ne se voit pas.
+   LA SÉQUENCE (ms depuis le départ, 2100 au total) :
+     0 → 480      une tache naît là où sera le ventre de la mascotte, gonfle
+                  un peu trop et se tasse, en ondulant ;
+     150 → 1000   en gonflant, elle projette deux gouttelettes qui s'en
+                  détachent par un filet, puis la tension de surface les
+                  rappelle et elles refusionnent ;
+     440 → 1600   la mascotte sort de la tache en grandissant depuis son
+                  ventre, la tache se résorbe en elle ;
+     460 → 1900   le flou monte puis décroît géométriquement : le liquide se
+                  CONDENSE en forme nette ;
+     1900 → 2060  le tracé net (même tracé, sans filtre) monte par-dessus.
 
-   LE FILET. Une goutte isolée qui descend se lit comme un point qui glisse,
-   pas comme du liquide qui coule : au premier réglage, la coulure se
-   détachait de la tache dès qu'elle s'en éloignait de plus d'un σ. Ce qui
-   fait un filet, c'est une TRAÎNE : trois gouttelettes suivent la coulure
-   avec 50, 100 et 150 ms de retard, chacune plus petite que la précédente.
-   Le filtre les fond en un filet qui s'étire, s'amincit vers le haut, et
-   casse quand la traîne se résorbe.
+   LA QUALITÉ DU BORD — LE SEUIL S'ADAPTE AU FLOU. Avec un seuil fixe
+   (alpha' = 19·alpha − 9), la largeur du bord dépend du flou : large flou,
+   bord doux ; flou faible, la rampe tombe sous le pixel et le contour
+   crénelle — c'était l'escalier visible sur la mascotte pendant la fin de la
+   condensation. Ici la pente est recalculée à chaque image pour que le bord
+   fasse UN pixel d'écran, quelle que soit la taille d'affichage et la densité
+   de l'écran : la pente d'un échelon flouté vaut 1/(σ·√2π) par pixel, donc
+   une pente k = σ_px·√2π donne un bord d'un pixel. Quand le flou tend vers
+   zéro, k tend vers 1 : le filtre devient l'identité, et la bascule vers le
+   tracé net ne peut plus se voir.
 
-   UN SEUL LIQUIDE. Tache, coulure, gouttelettes, mascotte et lettres sont
-   dans le MÊME filtre : c'est ce qui permet au filet de relier la tache et la
-   coulure, et aux gouttelettes de sortir de la coulure. Le décalage entre les
-   lettres vient de leur taille — une forme qui naît petite reste liquide
-   tant qu'elle est plus fine que le flou, et ne se résout qu'en grandissant.
-
-   CE QUI A ÉTÉ APPRIS SUR LA VERSION PRÉCÉDENTE, ET GARDÉ :
-     · une goutte ne se voit que si son rayon dépasse 1,13 σ (le centre d'un
-       disque flouté vaut 1 − e^(−r²/2σ²), et le seuil est à 0,47) — tous les
-       rayons ci-dessous sont au-dessus, au pire 1,3 σ ;
+   CE QUI A ÉTÉ APPRIS SUR LES VERSIONS PRÉCÉDENTES, ET GARDÉ :
+     · une goutte ne se voit que si son rayon dépasse 1,18 σ (le centre d'un
+       disque flouté vaut 1 − e^(−r²/2σ²), le seuil est à 0,5) — tous les
+       rayons ci-dessous sont au-dessus ;
      · pas de fondu enchaîné entre liquide et net : deux formes à 50 % ne
        couvrent que 75 %, le bloc passait au gris. Le liquide reste plein, le
        net monte par-dessus ;
      · la boucle s'arrête dès que l'animation est finie ou sautée, sinon elle
        réécrit un état intermédiaire par-dessus l'état final ;
      · la zone floutée suit l'encre réellement dessinée, + 3σ : le coût d'un
-       flou est proportionnel à sa surface, payé à chaque image ;
-     · le flou décroît géométriquement (chaque division par deux révèle un
-       niveau de détail), sur une courbe sinus, régulière.
+       flou est proportionnel à sa surface, payé à chaque image.
 
    AUCUN RENDU REACT PAR IMAGE : la boucle écrit les attributs SVG directement.
    `skip` saute à l'état final (un clic pendant l'intro). */
 
-export const ENCRE_MS = 1900;
+export const ENCRE_MS = 2100;
 
-/* marge autour du bloc dans la zone filtrée : 3σ au plus fort, plus la tache */
-const M = 34;
-const VB_W = INTRO_W + 2 * M;
-const VB_H = INTRO_H + 2 * M;
+const { cx: MCX, w: MW, h: MH, ventreX: VX, ventreY: VY } = MASCOTTE;
+const MX0 = MCX - MW / 2;                 // bord gauche de la mascotte
+/* marge autour de la mascotte dans la zone filtrée : les gouttelettes partent
+   de là, plus 3σ au plus fort */
+const M = 46;
+const VB_X = MX0 - M, VB_Y = -M, VB_W = MW + 2 * M, VB_H = MH + 2 * M;
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const span = (t: number, a: number, b: number) => clamp01((t - a) / (b - a));
 const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
 const outCubic = (u: number) => 1 - (1 - u) ** 3;
+const outQuart = (u: number) => 1 - (1 - u) ** 4;
 const inOutCubic = (u: number) => (u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2);
 const inOutSine = (u: number) => -(Math.cos(Math.PI * u) - 1) / 2;
 /* un léger dépassement : la tache gonfle un peu trop puis se tasse — la tension
    de surface d'un liquide, pas un rebond de dessin animé */
-const outBack = (u: number) => { const c = 1.25; return 1 + (c + 1) * (u - 1) ** 3 + c * (u - 1) ** 2; };
+const outBack = (u: number) => { const c = 1.2; return 1 + (c + 1) * (u - 1) ** 3 + c * (u - 1) ** 2; };
 
-const VX = MASCOTTE.ventreX, VY = MASCOTTE.ventreY;     // le ventre : là où naît la tache
-const MOT_X = INTRO_W / 2;                                // le centre de la ligne du mot
-const DEPART_GOUTTES = [600, 660, 720];                   // une gouttelette par lettre
+/* les deux gouttelettes : la tache les PROJETTE en gonflant, puis la tension
+   de surface les rappelle et elles y refusionnent. Nées dans la tache, elles
+   n'apparaissent jamais d'un coup — une goutte qui surgit du vide, à la
+   taille où le seuil la rend visible, se lit comme un point qui clignote.
+   Direction (unitaire), distance au plus loin, rayon. Chacune traîne deux
+   gouttes plus petites, en retard : le filtre les fond en un filet qui
+   s'étire et casse à l'aller, et se reforme au retour. */
+const SATELLITES = [
+  { dx: -0.86, dy: -0.51, d: 36, r: 8.6, depart: 150 },
+  { dx: 0.9, dy: 0.44, d: 32, r: 7.8, depart: 210 },
+];
+const ALLER_MS = 380, RETOUR_AT = 430, RETOUR_MS = 360;
+const TRAINE = [{ retard: 45, k: 0.74 }, { retard: 90, k: 0.52 }];
 
-type Forme = { o: number; s: number; ox: number; oy: number; w: number; h: number; cx: number; cy: number };
 type Tache = { cx: number; cy: number; rx: number; ry: number };
-type Etat = { flou: number; tache: Tache; gouttes: [number, number, number][]; formes: Forme[]; net: number };
+type Etat = { flou: number; tache: Tache; gouttes: [number, number, number][]; o: number; s: number; net: number };
 
-/* la coulure (et sa traîne) : une position sur le trajet ventre → mot */
-const coulure = (t: number, retard: number) => {
-  const u = inOutCubic(span(t, 240 + retard, 620 + retard));
-  return [lerp(VX, MOT_X, u), lerp(VY, LIGNE_MOT, u)] as const;
-};
+function satellite(t: number, sat: (typeof SATELLITES)[number], retard: number, k: number): [number, number, number] {
+  const d0 = sat.depart + retard;
+  const aller = outCubic(span(t, d0, d0 + ALLER_MS));
+  const retour = inOutCubic(span(t, d0 + RETOUR_AT, d0 + RETOUR_AT + RETOUR_MS));
+  const dist = sat.d * aller * (1 - retour);
+  /* une trajectoire légèrement courbe : une goutte qui file en ligne droite
+     se lit comme un objet téléguidé */
+  const courbe = Math.sin(Math.PI * aller) * (1 - retour) * 5;
+  const x = VX + sat.dx * dist - sat.dy * courbe;
+  const y = VY + sat.dy * dist + sat.dx * courbe;
+  const r = sat.r * k * (1 - 0.35 * span(t, d0 + RETOUR_AT + RETOUR_MS - 160, d0 + RETOUR_AT + RETOUR_MS));
+  /* tant qu'elle est dans la tache, elle n'existe pas : r = 0 avant le départ
+     et après la fusion */
+  return [x, y, t < d0 || t > d0 + RETOUR_AT + RETOUR_MS ? 0 : r];
+}
 
 function etat(t: number): Etat {
-  /* la tache, au ventre : elle gonfle, s'étire vers le bas en lâchant la
-     coulure, se détend, puis se résorbe dans la mascotte */
-  const r = t < 700 ? 16 * outBack(span(t, 0, 400)) : 16 * (1 - inOutCubic(span(t, 700, 1150)));
-  const etire = Math.sin(Math.PI * span(t, 280, 820));
-  const tache = { cx: VX, cy: VY + 0.18 * 16 * etire, rx: Math.max(0, r * (1 - 0.06 * etire)), ry: Math.max(0, r * (1 + 0.24 * etire)) };
+  /* la tache, au ventre : elle gonfle, ondule (amortie), puis se résorbe dans
+     la mascotte qui grandit autour d'elle */
+  const r = t < 820 ? 18 * outBack(span(t, 0, 480)) : 18 * (1 - inOutCubic(span(t, 820, 1380)));
+  const onde = 0.07 * Math.sin((2 * Math.PI * t) / 420) * Math.exp(-t / 650);
+  const tache = { cx: VX, cy: VY, rx: Math.max(0, r * (1 + onde)), ry: Math.max(0, r * (1 - onde)) };
 
-  /* la coulure, puis sa traîne : trois gouttelettes en retard, de plus en plus
-     petites, qui se résorbent quand la coulure arrive — le filet casse */
-  const rCoulure = 12 * outCubic(span(t, 220, 360)) * (1 - span(t, 640, 900));
-  const [kx, ky] = coulure(t, 0);
-  const gouttes: [number, number, number][] = [[kx, ky, rCoulure]];
-  [1, 2, 3].forEach((k) => {
-    const [x, y] = coulure(t, 50 * k);
-    const rk = 12 * (1 - 0.2 * k) * outCubic(span(t, 220 + 50 * k, 360 + 50 * k)) * (1 - span(t, 560 + 40 * k, 760 + 40 * k));
-    gouttes.push([x, y, rk]);
-  });
-  LETTRES.forEach((l, i) => {
-    const d = DEPART_GOUTTES[i];
-    const u = inOutCubic(span(t, d, d + 340));
-    const r = 10 * outCubic(span(t, d - 40, d + 120)) * (1 - span(t, d + 340, d + 640));
-    gouttes.push([lerp(MOT_X, l.cx, u), LIGNE_MOT, r]);
+  const gouttes: [number, number, number][] = [];
+  SATELLITES.forEach((sat) => {
+    gouttes.push(satellite(t, sat, 0, 1));
+    TRAINE.forEach(({ retard, k }) => gouttes.push(satellite(t, sat, retard, k)));
   });
 
-  /* le flou : gouttes (5) → liquide (8) → condensation géométrique (0,3) */
+  /* le flou : gouttes (4,5) → liquide (6,5) → condensation géométrique (0,2).
+     Chaque division par deux du flou révèle un niveau de détail de plus —
+     la silhouette, puis les oreilles, puis l'œil. */
   let flou: number;
-  if (t < 420) flou = 5;
-  else if (t < 650) flou = lerp(5, 8, inOutCubic(span(t, 420, 650)));
-  else flou = 8 * (0.3 / 8) ** inOutSine(span(t, 650, 1700));
+  if (t < 460) flou = 4.5;
+  else if (t < 760) flou = lerp(4.5, 6.5, inOutSine(span(t, 460, 760)));
+  else flou = 6.5 * (0.2 / 6.5) ** inOutSine(span(t, 760, 1900));
 
-  /* la mascotte grandit depuis le ventre ; chaque lettre depuis son centre,
-     un peu avant l'arrivée de sa gouttelette */
-  const formes: Forme[] = [{
-    o: span(t, 420, 500), s: lerp(0.22, 1, outCubic(span(t, 420, 1300))),
-    ox: VX, oy: VY, w: MASCOTTE.w, h: MASCOTTE.h, cx: MASCOTTE.cx, cy: MASCOTTE.cy,
-  }];
-  LETTRES.forEach((l, i) => {
-    const a = DEPART_GOUTTES[i] + 240;
-    formes.push({ o: span(t, a, a + 80), s: lerp(0.2, 1, outCubic(span(t, a, a + 620))),
-      ox: l.cx, oy: l.cy, w: l.w, h: l.h, cx: l.cx, cy: l.cy });
-  });
-
-  return { flou, tache, gouttes, formes, net: span(t, 1720, 1880) };
+  return {
+    flou, tache, gouttes,
+    o: span(t, 440, 520),
+    s: lerp(0.18, 1, outQuart(span(t, 440, 1600))),
+    net: span(t, 1900, 2060),
+  };
 }
 
 export default function IntroEncre({ start, skip }: { start: boolean; skip: boolean }) {
   const flouRef = useRef<SVGFEGaussianBlurElement | null>(null);
+  const seuilRef = useRef<SVGFEColorMatrixElement | null>(null);
   const filtre = useRef<SVGFilterElement | null>(null);
   const gouttes = useRef<(SVGCircleElement | null)[]>([]);
   const tacheRef = useRef<SVGEllipseElement | null>(null);
-  const formes = useRef<(SVGPathElement | null)[]>([]);
+  const forme = useRef<SVGPathElement | null>(null);
   const encre = useRef<SVGSVGElement | null>(null);
   const net = useRef<SVGSVGElement | null>(null);
   const fini = useRef(false);
+  /* pixels d'écran (physiques) par unité du dessin — c'est ce qui règle la
+     pente du seuil */
+  const pxParUnite = useRef(1);
+
+  const mesurer = useCallback(() => {
+    const el = encre.current;
+    if (!el) return;
+    const w = el.getBoundingClientRect().width;
+    if (w > 0) pxParUnite.current = (w / VB_W) * (window.devicePixelRatio || 1);
+  }, []);
 
   /* stables d'un rendu à l'autre : elles ne lisent que des refs */
   const appliquer = useCallback((e: Etat) => {
     flouRef.current?.setAttribute("stdDeviation", e.flou.toFixed(3));
+    /* le seuil : un bord d'un pixel d'écran, centré sur alpha = 0,5 */
+    const k = Math.max(1, e.flou * pxParUnite.current * 2.5066);
+    seuilRef.current?.setAttribute(
+      "values",
+      `1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ${k.toFixed(3)} ${(0.5 - 0.5 * k).toFixed(3)}`,
+    );
+
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     const T = e.tache, el = tacheRef.current;
     if (el) {
@@ -156,37 +171,34 @@ export default function IntroEncre({ start, skip }: { start: boolean; skip: bool
     if (T.rx > 0) { x0 = T.cx - T.rx; x1 = T.cx + T.rx; y0 = T.cy - T.ry; y1 = T.cy + T.ry; }
     e.gouttes.forEach(([x, y, r], i) => {
       const c = gouttes.current[i];
-      if (c) { c.setAttribute("cx", x.toFixed(2)); c.setAttribute("cy", y.toFixed(2)); c.setAttribute("r", r.toFixed(2)); }
+      if (c) { c.setAttribute("cx", x.toFixed(2)); c.setAttribute("cy", y.toFixed(2)); c.setAttribute("r", Math.max(0, r).toFixed(2)); }
       if (r > 0) { x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r); }
     });
-    e.formes.forEach((f, i) => {
-      const p = formes.current[i];
-      if (p) {
-        p.setAttribute("opacity", f.o.toFixed(3));
-        p.setAttribute("transform", `translate(${f.ox} ${f.oy}) scale(${f.s.toFixed(4)}) translate(${-f.ox} ${-f.oy})`);
-      }
-      if (f.o > 0) {
-        /* la boîte de la forme, mise à l'échelle autour de son origine */
-        const bx0 = f.ox + (f.cx - f.w / 2 - f.ox) * f.s, bx1 = f.ox + (f.cx + f.w / 2 - f.ox) * f.s;
-        const by0 = f.oy + (f.cy - f.h / 2 - f.oy) * f.s, by1 = f.oy + (f.cy + f.h / 2 - f.oy) * f.s;
-        x0 = Math.min(x0, bx0); x1 = Math.max(x1, bx1); y0 = Math.min(y0, by0); y1 = Math.max(y1, by1);
-      }
-    });
+    const p = forme.current;
+    if (p) {
+      p.setAttribute("opacity", e.o.toFixed(3));
+      p.setAttribute("transform", `translate(${VX} ${VY}) scale(${e.s.toFixed(4)}) translate(${-VX} ${-VY})`);
+    }
+    if (e.o > 0) {
+      /* la boîte de la mascotte, mise à l'échelle autour du ventre */
+      x0 = Math.min(x0, VX + (MX0 - VX) * e.s); x1 = Math.max(x1, VX + (MX0 + MW - VX) * e.s);
+      y0 = Math.min(y0, VY + (0 - VY) * e.s); y1 = Math.max(y1, VY + (MH - VY) * e.s);
+    }
     /* la zone du filtre : la boîte de l'encre réellement dessinée, + 3σ */
     if (filtre.current && x1 > x0) {
       const m = 3 * e.flou + 1;
-      const fx = Math.max(-M, x0 - m), fy = Math.max(-M, y0 - m);
+      const fx = Math.max(VB_X, x0 - m), fy = Math.max(VB_Y, y0 - m);
       filtre.current.setAttribute("x", fx.toFixed(2));
       filtre.current.setAttribute("y", fy.toFixed(2));
-      filtre.current.setAttribute("width", (Math.min(INTRO_W + M, x1 + m) - fx).toFixed(2));
-      filtre.current.setAttribute("height", (Math.min(INTRO_H + M, y1 + m) - fy).toFixed(2));
+      filtre.current.setAttribute("width", (Math.min(VB_X + VB_W, x1 + m) - fx).toFixed(2));
+      filtre.current.setAttribute("height", (Math.min(VB_Y + VB_H, y1 + m) - fy).toFixed(2));
     }
     /* PAS de fondu enchaîné : la couche liquide reste pleine, le net monte
        par-dessus (deux formes à 50 % ne couvriraient que 75 %) */
     if (net.current) net.current.style.opacity = String(e.net);
   }, []);
 
-  /* l'état final : le bloc net seul. La couche filtrée sort du rendu — un
+  /* l'état final : le tracé net seul. La couche filtrée sort du rendu — un
      filtre laissé à opacité nulle serait encore recalculé à chaque peinture. */
   const terminer = useCallback(() => {
     if (fini.current) return;
@@ -194,6 +206,12 @@ export default function IntroEncre({ start, skip }: { start: boolean; skip: bool
     appliquer(etat(ENCRE_MS));
     if (encre.current) encre.current.style.display = "none";
   }, [appliquer]);
+
+  useEffect(() => {
+    mesurer();
+    window.addEventListener("resize", mesurer);
+    return () => window.removeEventListener("resize", mesurer);
+  }, [mesurer]);
 
   useEffect(() => {
     if (!start || fini.current) return;
@@ -214,15 +232,14 @@ export default function IntroEncre({ start, skip }: { start: boolean; skip: bool
 
   useEffect(() => { if (skip) terminer(); }, [skip, terminer]);
 
-  const viewBox = `${-M} ${-M} ${VB_W} ${VB_H}`;
-  /* les dimensions viennent de la géométrie générée, pas du CSS : une seule
-     source. La boîte fait la largeur du bloc en em (le corps du mot vaut
-     100 unités) ; les couches débordent de la marge de flou, convertie en
-     pourcentage de la boîte. */
-  const boite = { width: `${INTRO_W / 100}em`, aspectRatio: `${INTRO_W} / ${INTRO_H}` };
+  const viewBox = `${VB_X} ${VB_Y} ${VB_W} ${VB_H}`;
+  /* la boîte EST l'encre de la mascotte : 0,9 em de haut (90 unités, le corps
+     du mot en vaut 100), sa largeur suit ses proportions. Les couches
+     débordent de la marge de flou, convertie en pourcentage de la boîte. */
+  const boite = { width: `${MW / 100}em`, aspectRatio: `${MW} / ${MH}` };
   const couche = {
-    left: `${(-M / INTRO_W) * 100}%`, top: `${(-M / INTRO_H) * 100}%`,
-    width: `${(VB_W / INTRO_W) * 100}%`, height: `${(VB_H / INTRO_H) * 100}%`,
+    left: `${(-M / MW) * 100}%`, top: `${(-M / MH) * 100}%`,
+    width: `${(VB_W / MW) * 100}%`, height: `${(VB_H / MH) * 100}%`,
   };
   return (
     <div className="snow-encre" style={boite} aria-hidden>
@@ -230,7 +247,7 @@ export default function IntroEncre({ start, skip }: { start: boolean; skip: bool
         <defs>
           {/* sRGB et pas linearRGB (le défaut) : en lumière linéaire, le seuil
               ne tomberait plus à mi-chemin du flou, et le contour final ne
-              coïnciderait pas avec celui du bloc net. */}
+              coïnciderait pas avec celui du tracé net. */}
           <filter
             ref={filtre}
             id="snow-encre-filtre"
@@ -238,31 +255,22 @@ export default function IntroEncre({ start, skip }: { start: boolean; skip: bool
             x={VX - 10} y={VY - 10} width={20} height={20}
             colorInterpolationFilters="sRGB"
           >
-            <feGaussianBlur ref={flouRef} in="SourceGraphic" stdDeviation="5" />
-            {/* alpha' = 19·alpha − 9 : le seuil tombe à 0,47, sur une rampe de
-                0,05 — assez raide pour un bord franc, assez douce pour garder
-                un antialiasing */}
-            <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 19 -9" />
+            <feGaussianBlur ref={flouRef} in="SourceGraphic" stdDeviation="4.5" />
+            <feColorMatrix ref={seuilRef} values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 19 -9" />
           </filter>
         </defs>
         <g filter="url(#snow-encre-filtre)" fill="#0F0F0F">
-          <path ref={(el) => { formes.current[0] = el; }} fillRule="evenodd" d={MASCOTTE.d} opacity="0" />
-          {LETTRES.map((l, i) => (
-            <path key={i} ref={(el) => { formes.current[i + 1] = el; }} d={l.d} opacity="0" />
-          ))}
+          <path ref={forme} fillRule="evenodd" d={MASCOTTE.d} opacity="0" />
           <ellipse ref={tacheRef} cx={VX} cy={VY} rx="0" ry="0" />
-          {/* coulure, sa traîne (3), puis une gouttelette par lettre (3) */}
-          {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+          {/* deux gouttelettes, chacune suivie de sa traîne (2) */}
+          {Array.from({ length: SATELLITES.length * (1 + TRAINE.length) }, (_, i) => (
             <circle key={i} ref={(el) => { gouttes.current[i] = el; }} cx={VX} cy={VY} r="0" />
           ))}
         </g>
       </svg>
-      {/* le bloc net : MÊMES tracés, même viewBox, sans filtre */}
+      {/* le tracé net : MÊME tracé, même viewBox, sans filtre */}
       <svg ref={net} className="snow-encre-couche" style={{ ...couche, opacity: 0 }} viewBox={viewBox} focusable="false">
-        <g fill="#0F0F0F">
-          <path fillRule="evenodd" d={MASCOTTE.d} />
-          {LETTRES.map((l, i) => <path key={i} d={l.d} />)}
-        </g>
+        <path fill="#0F0F0F" fillRule="evenodd" d={MASCOTTE.d} />
       </svg>
     </div>
   );
