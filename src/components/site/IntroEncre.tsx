@@ -11,7 +11,8 @@ import { MASCOTTE } from "./introGeometrie";
    moitié. Deux gouttes qui s'approchent se touchent donc par un pont avant de
    fusionner — c'est ce qui se lit comme un liquide, et pas comme un flou.
 
-   LA SÉQUENCE (ms depuis le départ, 2100 au total) :
+   LA SÉQUENCE (ms de chronologie, 2100 au total, jouée en 2900 — voir
+   RYTHME) :
      0 → 480      une tache naît là où sera le ventre de la mascotte, gonfle
                   un peu trop et se tasse, en ondulant ;
      150 → 1000   en gonflant, elle projette deux gouttelettes qui s'en
@@ -49,7 +50,15 @@ import { MASCOTTE } from "./introGeometrie";
    AUCUN RENDU REACT PAR IMAGE : la boucle écrit les attributs SVG directement.
    `skip` saute à l'état final (un clic pendant l'intro). */
 
-export const ENCRE_MS = 2100;
+/* La chronologie est écrite sur 2100 ms (les temps ci-dessus) et jouée
+   1,38 fois plus lentement : 2900 ms. Un rythme se ralentit en entier — la
+   tache, les gouttelettes, l'ondulation et la condensation gardent leurs
+   rapports entre elles ; on ne fait qu'étirer le temps. Plus lente, la
+   condensation laisse lire chaque niveau de détail : la silhouette, les
+   oreilles, puis l'œil. */
+const BASE_MS = 2100;
+export const ENCRE_MS = 2900;
+const RYTHME = ENCRE_MS / BASE_MS;
 
 const { cx: MCX, w: MW, h: MH, ventreX: VX, ventreY: VY } = MASCOTTE;
 const MX0 = MCX - MW / 2;                 // bord gauche de la mascotte
@@ -203,7 +212,7 @@ export default function IntroEncre({ start, skip }: { start: boolean; skip: bool
   const terminer = useCallback(() => {
     if (fini.current) return;
     fini.current = true;
-    appliquer(etat(ENCRE_MS));
+    appliquer(etat(BASE_MS));
     if (encre.current) encre.current.style.display = "none";
   }, [appliquer]);
 
@@ -223,7 +232,7 @@ export default function IntroEncre({ start, skip }: { start: boolean; skip: bool
       if (t0 < 0) t0 = now;
       const t = now - t0;
       if (t >= ENCRE_MS) { terminer(); return; }
-      appliquer(etat(t));
+      appliquer(etat(t / RYTHME));
       raf = requestAnimationFrame(image);
     };
     raf = requestAnimationFrame(image);

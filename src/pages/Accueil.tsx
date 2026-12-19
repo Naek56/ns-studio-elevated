@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import ContactModal, { openContact } from "@/components/site/ContactModal";
-import { Tiles } from "@/components/ui/tiles";
+import SnowFond from "@/components/site/SnowFond";
 import WayLogo from "@/components/site/WayLogo";
 import IntroEncre, { ENCRE_MS } from "@/components/site/IntroEncre";
 
@@ -16,6 +16,10 @@ import IntroEncre, { ENCRE_MS } from "@/components/site/IntroEncre";
         chargée, puis on décale la rangée de la moitié de ce qui reste caché à
         droite.
 
+   L'intro ne se joue qu'UNE fois par chargement de page : revenir sur
+   l'accueil depuis une autre page (« Retour au site », le bouton précédent
+   du navigateur) affiche l'accueil directement, sans la rejouer.
+
    Passation : le logo se dématérialise PENDANT que l'accueil se matérialise.
    Il n'y a jamais d'image morte entre les deux, et le fond ne bouge pas
    puisqu'il est commun aux deux phases — une seule instance dans le DOM,
@@ -27,31 +31,48 @@ const LETTERS = ["w", "a", "y"] as const;
    écrites en dur — la coupure ne dépend ni de la largeur d'écran ni d'une
    largeur maximale réglée au dixième d'em. */
 const TITRE = [["votre", "entreprise"], ["mérite", "un", "cerveau"]] as const;
+const NB_MOTS = TITRE.reduce((n, l) => n + l.length, 0);
 
-/* Rythme de l'intro (ms depuis le chargement). 4,9 s jusqu'à l'accueil posé.
+/* L'intro a-t-elle déjà été jouée depuis le chargement de la page ? Une
+   variable de module, et pas sessionStorage : elle vit tant que la page vit,
+   donc un retour sur l'accueil ne rejoue pas l'intro, mais un rechargement,
+   si. Levée au départ de la passation (ou au saut par un clic) : un accueil
+   quitté avant, l'intro à peine commencée, la rejouera. */
+let introJouee = false;
+
+/* Le drapeau que la bannière cookies attend pour se montrer : l'accueil est
+   posé, titre compris. Un drapeau ET un événement — la bannière peut
+   s'abonner après que l'accueil s'est posé (accueil sans intro). */
+function annoncerPose() {
+  (window as unknown as { __wayPose?: boolean }).__wayPose = true;
+  window.dispatchEvent(new Event("way:pose"));
+}
+
+/* Rythme de l'intro (ms depuis le chargement). 5,9 s jusqu'à l'accueil posé.
       250  la tache naît — après le premier affichage, pour qu'elle
            n'apparaisse jamais sur une page encore blanche
-     1500  départ « w » — la mascotte finit de se condenser pendant que les
+     2150  départ « w » — la mascotte finit de se condenser pendant que les
            lettres arrivent : les deux temps se chevauchent, il n'y a pas
            d'attente entre eux
-     1980  départ « a »
-     2460  départ « y »
-     2350  mascotte nette (ENCRE_MS = 2100)
-     3260  « y » perçue posée
-     4080  fin de la respiration, la passation démarre
-     4900  intro démontée ; le titre finit de sortir du flou à 5,9 s
-   La passation reste calée sur l'atterrissage PERÇU d'une lettre (800 ms) et
-   non sur la fin nominale de sa transition (1700 ms) : sous --snow-land, la
+     2670  départ « a »
+     3150  mascotte nette (ENCRE_MS = 2900)
+     3190  départ « y »
+     4040  « y » perçue posée
+     5040  fin de la respiration, la passation démarre
+     5860  intro démontée ; le titre et le descriptif finissent de sortir du
+           flou à 7,2 s
+   La passation reste calée sur l'atterrissage PERÇU d'une lettre (850 ms) et
+   non sur la fin nominale de sa transition (1900 ms) : sous --snow-land, la
    lettre a fait 95 % de sa course à mi-temps, le reste est un tassement
    sub-pixel qui se termine SOUS la sortie. */
 const FIRST_MS = 250;      // avant la tache — couvre le premier paint
-const LETTERS_AT = 1250;   // départ de « w », compté depuis la tache
-const STEP_MS = 480;       // écart entre deux DÉPARTS de lettre
-const LETTER_MS = 1700;    // = transition transform de .snow-letter-i
-const PERCEIVED_MS = 800;  // atterrissage PERÇU (cf. ci-dessus)
-const HOLD_MS = 820;       // le logo complet respire
+const LETTERS_AT = 1900;   // départ de « w », compté depuis la tache
+const STEP_MS = 520;       // écart entre deux DÉPARTS de lettre
+const LETTER_MS = 1900;    // = transition transform de .snow-letter-i
+const PERCEIVED_MS = 850;  // atterrissage PERÇU (cf. ci-dessus)
+const HOLD_MS = 1000;      // le logo complet respire
 const HANDOFF_MS = 820;    // = la plus longue transition de la sortie de l'intro
-const TITLE_MS = 1850;     // = dernier mot du titre : délai + transition
+const TITLE_MS = 2200;     // = le descriptif, dernier à sortir du flou : délai + transition
 const SETTLE_PAD_MS = 50;  // marge avant de retirer le calque d'une lettre posée
 
 const NAV = [
@@ -62,9 +83,15 @@ const NAV = [
 ];
 
 export default function Accueil() {
-  const reduced =
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* Pas d'intro : mouvement réduit, ou intro déjà jouée depuis le chargement.
+     Lu une seule fois, au montage — le drapeau change pendant la vie de la
+     page, la décision ne doit pas changer avec lui. */
+  const [reduced] = useState(
+    () =>
+      introJouee ||
+      (typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches),
+  );
 
   /* l'encre : partie, puis éventuellement sautée à sa fin par un clic */
   const [encreGo, setEncreGo] = useState(false);
@@ -125,7 +152,7 @@ export default function Accueil() {
       (window as unknown as { __wayRevealed?: boolean }).__wayRevealed = true;
       window.dispatchEvent(new Event("way:revealed"));
     };
-    if (reduced) { reveal(); return; }
+    if (reduced) { reveal(); annoncerPose(); return; }
 
     const timers: number[] = [];
     const lettersAt = FIRST_MS + LETTERS_AT;
@@ -137,9 +164,9 @@ export default function Accueil() {
       timers.push(window.setTimeout(() => setStep(i + 1), at));
       timers.push(window.setTimeout(() => setLanded(i + 1), at + LETTER_MS + SETTLE_PAD_MS));
     });
-    timers.push(window.setTimeout(() => { setPhase("handoff"); reveal(); }, handoffAt));
+    timers.push(window.setTimeout(() => { introJouee = true; setPhase("handoff"); reveal(); }, handoffAt));
     timers.push(window.setTimeout(() => setPhase("home"), handoffAt + HANDOFF_MS));
-    timers.push(window.setTimeout(() => setSettled(true), handoffAt + TITLE_MS));
+    timers.push(window.setTimeout(() => { setSettled(true); annoncerPose(); }, handoffAt + TITLE_MS));
 
     /* On ne verrouille jamais l'entrée : un clic ou une touche pendant l'intro
        saute directement à la passation : la mascotte se pose nette, les
@@ -158,10 +185,11 @@ export default function Accueil() {
       setEncreSaut(true);
       setStep(LETTERS.length);
       setLanded(LETTERS.length);
+      introJouee = true;
       setPhase("handoff");
       reveal();
       timers.push(window.setTimeout(() => setPhase("home"), HANDOFF_MS));
-      timers.push(window.setTimeout(() => setSettled(true), TITLE_MS));
+      timers.push(window.setTimeout(() => { setSettled(true); annoncerPose(); }, TITLE_MS));
     };
     window.addEventListener("pointerdown", skip);
     window.addEventListener("keydown", skip);
@@ -191,61 +219,12 @@ export default function Accueil() {
     <div className="snow relative min-h-[100svh] overflow-hidden">
       <ContactModal />
 
-      {/* Le fond : la grille. UNE seule instance, partagée par l'intro et par
-          l'accueil, donc rien ne saute au moment de la passation. Frère de
-          .snow-intro et de .snow-home, jamais un enfant : c'est ce qui le
-          laisse entrer dans le backdrop du bouton en verre.
-
-          ATTENTION AUX NOMS DE PROPS : ils sont inversés par rapport à ce
-          qu'on voit. `rows` compte les éléments du conteneur flex, qui se
-          posent HORIZONTALEMENT — c'est donc le nombre de colonnes à l'écran.
-          `cols` compte leurs enfants, empilés verticalement : c'est le nombre
-          de lignes.
-
-          TROIS RÉGLAGES PASSENT PAR tileClassName, ET AUCUN NE TOUCHE AU
-          COMPOSANT. `cn` est bâti sur twMerge, donc la dernière classe gagne
-          sur une même propriété — on peut écraser la taille et les bordures
-          par l'extérieur :
-            · w-14/md:w-20 remplace le module de 36/48 px par 56/80 px ;
-            · border-0 efface TOUTES les bordures. La verticale n'est plus un
-              filet plat : c'est un dégradé peint dans la case elle-même, par
-              `.snow-tiles > div > div` dans la feuille de style. Une bordure ne
-              peut pas être un dégradé, et c'est le dégradé qui fait la lame.
-          Les cases restent des cases : invisibles, mais toujours survolables.
-          C'est ce qui fait qu'un rectangle s'allume entre deux lames — et
-          comme la lame est peinte DANS la case, elle dérive avec elle. Une
-          grille de survol immobile sous des lignes qui bougent se verrait au
-          premier passage de souris. */}
-      <div className="snow-bg" aria-hidden>
-        {/* LES MOTIFS — six champs de rubans en dégradé, portés par deux
-            calques, qui traversent lentement la page et battent entre eux.
-            Une période ne contient plus un ruban mais une phrase — un large
-            puis un fin, une onde seule, un doublet serré suivi d'un halo
-            lointain — et chaque calque respire sa propre opacité sur une
-            période longue qui n'est celle d'aucune autre. Des champs
-            s'éteignent, d'autres reviennent, jamais dans le même ordre.
-
-            L'ORDRE DANS LE DOM EST LE PROPOS. Ce calque-ci est AVANT <Tiles>,
-            donc SOUS les lames : une lumière qui vient du fond et que le verre
-            filtre. L'autre est après, donc DESSUS : un reflet posé sur la
-            surface. Les deux à la même place donneraient deux fois la même
-            chose et la page resterait plate. */}
-        <i className="snow-motif snow-motif-a" />
-
-        <Tiles
-          rows={30}
-          cols={18}
-          tileSize="md"
-          className="snow-tiles"
-          tileClassName="w-14 h-14 md:w-20 md:h-20 border-0"
-        />
-
-        {/* Le second calque, par-dessus les lames — il les teinte au passage.
-            Un motif qui n'atteint pas ce qu'il traverse n'est pas une lumière :
-            posé uniquement dessous, il n'aurait coloré que les intervalles
-            blancs et les arêtes seraient restées grises au milieu du champ. */}
-        <i className="snow-motif snow-motif-b" />
-      </div>
+      {/* Le fond : la grille et ses motifs (voir SnowFond). UNE seule
+          instance, partagée par l'intro et par l'accueil, donc rien ne saute
+          au moment de la passation. Frère de .snow-intro et de .snow-home,
+          jamais un enfant : c'est ce qui le laisse entrer dans le backdrop du
+          bouton en verre. */}
+      <SnowFond />
 
       {/* ── intro : la mascotte à l'encre, puis « way » lettre par lettre ── */}
       {phase !== "home" && (
@@ -348,7 +327,7 @@ export default function Accueil() {
           </nav>
         </header>
 
-        {/* Le héros : la promesse, seule. Le padding bas remonte le bloc
+        {/* Le héros : la promesse, puis ce qu'elle veut dire. Le padding bas remonte le bloc
             d'environ 3 % de la hauteur d'écran : un bloc centré
             mathématiquement dans un plein écran se lit toujours trop bas.
             C'est la seule asymétrie volontaire de la page, et c'est elle qui
@@ -374,6 +353,12 @@ export default function Accueil() {
               </span>
             ))}
           </h1>
+          {/* Ce que la promesse veut dire, en une phrase. Il sort du flou
+              après le dernier mot du titre, dans le même geste. */}
+          <p className="snow-mot snow-lede" style={{ "--i": NB_MOTS } as CSSProperties}>
+            Nous automatisons votre gestion administrative pour libérer votre
+            temps et vous permettre de vous concentrer sur l’essentiel.
+          </p>
         </main>
       </div>
     </div>

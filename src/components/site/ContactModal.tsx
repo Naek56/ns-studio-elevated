@@ -4,7 +4,12 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, ChevronLeft, ChevronRight, Check } from "lucide-react";
 
 /*
-  Prise de rendez-vous : le visiteur laisse son e-mail, choisit une date et un
+  Prise de rendez-vous, dans la DA du site : noir #0F0F0F sur blanc neige
+  #FFFAFA, Instrument Sans, la texture des lames de l'accueil sur la carte
+  (styles .way-rdv-* dans index.css). Aucune couleur : le choix se lit en
+  noir plein, l'erreur en noir appuyé, souligné.
+
+  Le visiteur laisse son e-mail, choisit une date et un
   créneau, puis confirme. L'envoi passe par FormSubmit (aucun serveur requis) ;
   la toute première demande déclenche un mail de confirmation à cette adresse.
   ⚠️ L'adresse est visible dans le code du site.
@@ -161,64 +166,64 @@ export default function ContactModal() {
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[110] flex items-center justify-center p-4"
+          className="way-rdv fixed inset-0 z-[110] flex items-center justify-center p-4"
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           transition={{ duration: 0.3 }}
         >
-          <div className="absolute inset-0 backdrop-blur-md" style={{ background: "rgba(8,21,43,0.75)" }} onClick={close} />
+          <div className="way-rdv-voile absolute inset-0" onClick={close} />
 
           <motion.div
             data-modal-card
-            className="relative z-10 max-h-[94vh] w-full max-w-2xl overflow-hidden rounded-2xl border border-white/15 shadow-2xl"
-            style={{ background: "linear-gradient(160deg, #16305a 0%, #0e1e3a 60%, #0a1730 100%)" }}
-            initial={{ opacity: 0, y: 24, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 24, scale: 0.98 }}
-            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Prendre rendez-vous"
+            className="way-rdv-carte relative z-10 max-h-[94vh] w-full max-w-2xl overflow-y-auto rounded-3xl"
+            initial={{ opacity: 0, y: 24, scale: 0.98, filter: "blur(8px)" }}
+            animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: 24, scale: 0.98, filter: "blur(8px)" }}
+            transition={{ duration: 0.45, ease: [0.22, 0.7, 0.2, 1] }}
           >
-            <button onClick={close} aria-label="Fermer" className="absolute right-5 top-5 z-20 text-white/50 transition-colors hover:text-white">
+            <button onClick={close} aria-label="Fermer" className="way-rdv-fermer absolute right-5 top-5 z-20">
               <X className="h-5 w-5" />
             </button>
 
             {status === "sent" ? (
-              <div className="flex flex-col items-center px-7 py-14 text-center">
-                <span className="flex h-14 w-14 items-center justify-center rounded-full border border-white/30">
-                  <Check className="h-6 w-6 text-white" />
+              <div className="relative flex flex-col items-center px-7 py-14 text-center">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#0F0F0F]">
+                  <Check className="h-6 w-6 text-[#FFFAFA]" />
                 </span>
-                <h3 className="display-xl mt-6 text-2xl font-semibold text-white">Rendez-vous demandé.</h3>
-                <p className="mt-2 text-sm text-white/60">
+                <h3 className="way-rdv-titre mt-6">rendez-vous demandé.</h3>
+                <p className="way-rdv-doux mt-2 text-sm">
                   {prettyDate} à {time} — on vous confirme ça par mail très vite.
                 </p>
-                <button onClick={close} className="mt-8 rounded-full border border-white/40 px-6 py-2.5 text-sm text-white transition-colors hover:bg-white hover:text-[#0e1e3a]">Fermer</button>
+                <button onClick={close} className="way-rdv-bouton mt-8">Fermer</button>
               </div>
             ) : (
-              <form onSubmit={submit} noValidate>
-                <div className="px-6 pt-5 sm:px-7">
-                  <p className="label">Parlons de votre projet</p>
-                  <h3 className="display-xl mt-1.5 text-xl font-semibold text-white sm:text-2xl">
-                    Réservez un créneau. <span className="type-body text-sm font-normal text-white/50">30 min, en visio.</span>
+              <form onSubmit={submit} noValidate className="relative">
+                <div className="px-6 pt-6 sm:px-7">
+                  <p className="way-rdv-surtitre">parlons de votre projet</p>
+                  <h3 className="way-rdv-titre mt-1">
+                    réservez un créneau. <span className="way-rdv-doux text-sm font-normal tracking-normal">30 min, en visio.</span>
                   </h3>
                 </div>
 
-                <div className="mt-4 grid gap-5 px-6 sm:grid-cols-[1fr_auto] sm:px-7">
+                <div className="mt-5 grid gap-5 px-6 sm:grid-cols-[1fr_auto] sm:px-7">
                   {/* ── calendrier ── */}
                   <div>
                     <div className="flex items-center justify-between">
                       <button type="button" onClick={() => move(-1)} disabled={atFirstMonth}
-                        aria-label="Mois précédent"
-                        className="rounded-md p-1.5 text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-25">
+                        aria-label="Mois précédent" className="way-rdv-fleche">
                         <ChevronLeft className="h-5 w-5" />
                       </button>
-                      <p className="type-body text-sm font-semibold text-white">{MONTHS[view.m]} {view.y}</p>
-                      <button type="button" onClick={() => move(1)} aria-label="Mois suivant"
-                        className="rounded-md p-1.5 text-white/70 transition-colors hover:bg-white/10 hover:text-white">
+                      <p className="text-sm font-semibold">{MONTHS[view.m]} {view.y}</p>
+                      <button type="button" onClick={() => move(1)} aria-label="Mois suivant" className="way-rdv-fleche">
                         <ChevronRight className="h-5 w-5" />
                       </button>
                     </div>
 
                     <div className="mt-2 grid grid-cols-7 gap-1 text-center">
                       {WEEKDAYS.map((w) => (
-                        <span key={w} className="type-body py-0.5 text-[11px] font-medium text-white/40">{w}</span>
+                        <span key={w} className="way-rdv-doux py-0.5 text-[11px] font-medium">{w}</span>
                       ))}
                       {grid.map((d, i) =>
                         d === null ? <span key={`e${i}`} /> : (
@@ -228,14 +233,11 @@ export default function ContactModal() {
                             onClick={() => pickDay(d)}
                             disabled={unavailable(d)}
                             aria-label={d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}
+                            aria-pressed={sameDay(date, d)}
                             className={[
-                              "type-body flex h-8 items-center justify-center rounded-lg text-[13px] tabular-nums transition-colors",
-                              unavailable(d)
-                                ? "text-white/20 line-through"
-                                : sameDay(date, d)
-                                  ? "bg-white font-semibold text-neutral-900"
-                                  : "text-white/85 hover:bg-white/10",
-                              !unavailable(d) && !sameDay(date, d) && sameDay(today, d) ? "ring-1 ring-inset ring-white/35" : "",
+                              "way-rdv-jour",
+                              sameDay(date, d) ? "way-rdv-choisi" : "",
+                              !unavailable(d) && !sameDay(date, d) && sameDay(today, d) ? "way-rdv-aujourdhui" : "",
                             ].join(" ")}
                           >
                             {d.getDate()}
@@ -247,7 +249,7 @@ export default function ContactModal() {
 
                   {/* ── créneaux ── */}
                   <div className="sm:w-[212px]">
-                    <p className="type-body mb-2 text-[11px] font-medium uppercase tracking-[0.16em] text-white/40">Créneaux</p>
+                    <p className="way-rdv-doux mb-2 text-[11px] font-medium uppercase tracking-[0.16em]">Créneaux</p>
                     {/* grille : tous les créneaux visibles, aucun défilement */}
                     <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-3">
                       {SLOTS.map((t) => (
@@ -255,13 +257,8 @@ export default function ContactModal() {
                           key={t}
                           type="button"
                           onClick={() => pickTime(t)}
-                          className={[
-                            "type-body rounded-lg border px-1 py-1.5 text-[12.5px] tabular-nums transition-colors",
-                            time === t
-                              ? "border-white bg-white font-semibold text-neutral-900"
-                              : "border-white/15 text-white/80 hover:border-white/35 hover:text-white",
-                          ].join(" ")}
-                          style={time === t ? undefined : { background: "rgba(255,255,255,0.05)" }}
+                          aria-pressed={time === t}
+                          className={`way-rdv-creneau${time === t ? " way-rdv-choisi" : ""}`}
                         >
                           {t}
                         </button>
@@ -271,7 +268,7 @@ export default function ContactModal() {
                 </div>
 
                 {/* ── e-mail + confirmation, sur une seule ligne ── */}
-                <div className="mt-4 border-t border-white/12 px-6 pt-4 sm:px-7">
+                <div className="way-rdv-filet mt-5 px-6 pt-4 sm:px-7">
                   <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
                     <input
                       type="email"
@@ -279,34 +276,34 @@ export default function ContactModal() {
                       onChange={(e) => { setEmail(e.target.value); if (errors.email) setErrors((x) => { const n = { ...x }; delete n.email; return n; }); }}
                       placeholder="Votre e-mail"
                       aria-label="Votre e-mail"
-                      className="w-full flex-1 rounded-lg border border-white/20 bg-white/[0.06] px-3.5 py-2.5 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:border-[#63b3dd]"
-                      style={errors.email ? { borderColor: "rgba(248,113,113,0.7)" } : undefined}
+                      aria-invalid={!!errors.email}
+                      className={`way-rdv-champ w-full flex-1${errors.email ? " way-rdv-champ--erreur" : ""}`}
                     />
                     <button
                       type="submit"
                       disabled={status === "sending"}
-                      className="type-body shrink-0 rounded-lg bg-white px-6 py-2.5 text-sm font-semibold text-neutral-900 transition-all duration-200 hover:brightness-95 disabled:opacity-60"
+                      className="way-rdv-bouton shrink-0"
                     >
                       {status === "sending" ? "Envoi…" : "Confirmer"}
                     </button>
                   </div>
 
-                  <p className="type-body mt-2.5 text-[12.5px] text-white/60">
+                  <p className="way-rdv-doux mt-2.5 text-[12.5px]" aria-live="polite">
                     {errors.email ? (
-                      <span className="text-red-400">{errors.email}</span>
+                      <span className="way-rdv-erreur">{errors.email}</span>
                     ) : status === "error" ? (
-                      <span className="text-red-400">Une erreur est survenue. Réessayez dans un instant.</span>
+                      <span className="way-rdv-erreur">Une erreur est survenue. Réessayez dans un instant.</span>
                     ) : date && time ? (
-                      <>Rendez-vous le <span className="font-semibold text-white">{prettyDate}</span> à <span className="font-semibold text-white">{time}</span>.</>
+                      <>Rendez-vous le <span className="font-semibold text-[#0F0F0F]">{prettyDate}</span> à <span className="font-semibold text-[#0F0F0F]">{time}</span>.</>
                     ) : (
-                      <span className={errors.date ? "text-red-400" : ""}>Choisissez une date et un créneau.</span>
+                      <span className={errors.date ? "way-rdv-erreur" : ""}>Choisissez une date et un créneau.</span>
                     )}
                   </p>
                 </div>
 
-                <p className="px-6 pb-5 pt-3 text-[0.68rem] leading-snug text-white/35 sm:px-7">
+                <p className="way-rdv-doux px-6 pb-5 pt-3 text-[0.68rem] leading-snug sm:px-7">
                   En confirmant, votre e-mail sert uniquement à organiser ce rendez-vous —{" "}
-                  <Link to="/confidentialite" onClick={close} className="underline underline-offset-2 transition-colors hover:text-white">
+                  <Link to="/confidentialite" onClick={close} className="underline underline-offset-2 transition-colors hover:text-[#0F0F0F]">
                     confidentialité
                   </Link>.
                 </p>
