@@ -20,14 +20,6 @@ function ScrollToTop() {
   return null;
 }
 
-/* Pas de bannière cookies sur l'expérience ni sur le nouvel accueil.
-   Elle reste sur le site agence et les pages légales. */
-function CookieGate() {
-  const { pathname } = useLocation();
-  if (pathname === "/" || pathname === "/experience") return null;
-  return <CookieBanner />;
-}
-
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
@@ -47,8 +39,9 @@ const App = () => (
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
-        {/* bannière consentement : sur toutes les pages SAUF l'expérience */}
-        <CookieGate />
+        {/* bannière consentement : montée une seule fois, hors des routes —
+            elle ne s'affiche qu'à l'arrivée sur le site (voir CookieBanner) */}
+        <CookieBanner />
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
