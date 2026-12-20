@@ -3,6 +3,7 @@ import ContactModal, { openContact } from "@/components/site/ContactModal";
 import SnowFond from "@/components/site/SnowFond";
 import WayLogo from "@/components/site/WayLogo";
 import IntroEncre, { ENCRE_MS } from "@/components/site/IntroEncre";
+import SceneSerenite from "@/components/site/SceneSerenite";
 
 /* Accueil « neige » — fond #FFFAFA, encre #0F0F0F.
 
@@ -72,7 +73,7 @@ const LETTER_MS = 1900;    // = transition transform de .snow-letter-i
 const PERCEIVED_MS = 850;  // atterrissage PERÇU (cf. ci-dessus)
 const HOLD_MS = 1000;      // le logo complet respire
 const HANDOFF_MS = 820;    // = la plus longue transition de la sortie de l'intro
-const TITLE_MS = 2200;     // = le descriptif, dernier à sortir du flou : délai + transition
+const TITLE_MS = 2750;     // = les fils de la scène, derniers à sortir du flou : délai + transition
 const SETTLE_PAD_MS = 50;  // marge avant de retirer le calque d'une lettre posée
 
 const NAV = [
@@ -327,17 +328,16 @@ export default function Accueil() {
           </nav>
         </header>
 
-        {/* Le héros : la promesse, puis ce qu'elle veut dire. Le padding bas remonte le bloc
-            d'environ 3 % de la hauteur d'écran : un bloc centré
-            mathématiquement dans un plein écran se lit toujours trop bas.
-            C'est la seule asymétrie volontaire de la page, et c'est elle qui
-            la fait paraître symétrique.
+        {/* Le héros : la promesse, ce qu'elle veut dire, puis la scène.
+            Deux ressorts centrent le bloc dans l'écran ; quand la place
+            manque, c'est la scène qui cède, par le bas (voir .snow-hero).
             Pas de .snow-fade ici : chaque mot du titre porte sa propre
             opacité, avec son flou. */}
         <main
           id="top"
-          className="snow-rise relative flex min-h-[100svh] flex-col items-center justify-center px-6 pb-[clamp(1rem,4svh,3rem)] text-center"
+          className="snow-rise snow-hero relative flex flex-col items-center px-6 text-center"
         >
+          <div className="snow-hero-ressort snow-hero-ressort--haut" aria-hidden />
           <h1 className="snow-display" aria-label="votre entreprise mérite un cerveau">
             {TITRE.map((ligne, l) => (
               <span key={l} className="snow-ligne" aria-hidden>
@@ -359,6 +359,8 @@ export default function Accueil() {
             Nous automatisons votre gestion administrative pour libérer votre
             temps et vous permettre de vous concentrer sur l’essentiel.
           </p>
+          <SceneSerenite debut={NB_MOTS + 1} />
+          <div className="snow-hero-ressort" aria-hidden />
         </main>
       </div>
     </div>
