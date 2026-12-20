@@ -724,6 +724,178 @@
 .snow-home--in .snow-lede { filter: blur(0px); }
 .snow-home--settled .snow-lede { filter: none; }
 
+/* ── Le héros : la hauteur ──────────────────────────────────────────────
+   Le héros fait exactement l'écran. Le titre et le descriptif ne plient
+   jamais ; la hauteur libre se partage à parts égales au-dessus du titre
+   (jamais moins que la place de la nav) et sous la scène : le bloc est
+   centré. Quand l'écran est trop court pour tout montrer, c'est la scène qui
+   cède, par le bas — la photo est alors coupée aux épaules par le bord de
+   l'écran. Sous 34 rem de haut (téléphone à l'horizontale), la page défile. */
+.snow-hero { height: 100svh; min-height: 34rem; }
+.snow-hero > .snow-display,
+.snow-hero > .snow-lede { flex: none; }
+.snow-hero-ressort { flex: 1 1 0; }
+.snow-hero-ressort--haut { min-height: 5.75rem; }
+
+/* ── La scène ────────────────────────────────────────────────────────────
+   Un seul em pour toute la scène, --u : la photo fait 18,65 em de large, les
+   cartes et les fils sont placés et dimensionnés en em. Sur grand écran, --u
+   suit la hauteur d'écran (15 à 18 px) sans jamais faire déborder les 45 em
+   de la scène ; sur mobile, la scène fait 28 em et --u suit la largeur.
+   La boîte fait la hauteur de la photo, qui se fond dans la neige par le
+   bas ; elle peut céder jusqu'à 12 em. Le découpage ne vaut que pour le
+   bas — en haut et sur les côtés, l'ombre des cartes reste entière. */
+.snow-scene {
+  --u: min(clamp(15px, 2.2svh, 18px), calc((100vw - 2rem) / 45));
+  position: relative;
+  flex: 0 1 22.25em;
+  min-height: 12em;
+  width: 100%;
+  margin-top: clamp(1.25rem, 3.4svh, 2.5rem);
+  font-size: var(--u);
+  clip-path: inset(-6em -6em 0 -6em);
+  pointer-events: none;
+}
+@media (max-width: 767.98px) {
+  .snow-scene { --u: min(13px, calc((100vw - 1.5rem) / 28)); }
+}
+
+.snow-scene-photo {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 9.325em);
+  width: 18.65em;
+  height: auto;
+  max-width: none;
+  /* La photo s'arrête aux épaules et le t-shirt est coupé par le cadre de
+     l'image : on fond le bas ET les côtés, pour qu'aucun bord droit ne se
+     lise — le portrait se dissout dans la neige. */
+  -webkit-mask-image:
+    linear-gradient(to bottom, #000 54%, transparent 92%),
+    linear-gradient(to right, transparent, #000 15%, #000 85%, transparent);
+  -webkit-mask-composite: source-in;
+          mask-image:
+    linear-gradient(to bottom, #000 54%, transparent 92%),
+    linear-gradient(to right, transparent, #000 15%, #000 85%, transparent);
+          mask-composite: intersect;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Les cartes : du blanc presque plein, un filet à 6 % et une ombre portée
+   longue et douce. Pas de verre : la page n'en a qu'un, le bouton. */
+.snow-carte {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.72em 0.95em 0.76em;
+  border-radius: 0.8em;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(15, 15, 15, 0.06);
+  box-shadow:
+    0 1px 2px rgba(15, 15, 15, 0.04),
+    0 0.6em 1.6em -0.4em rgba(15, 15, 15, 0.12);
+  text-align: left;
+  white-space: nowrap;
+  font-family: "Instrument Sans", "Instrument Sans Fallback",
+               ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+.snow-carte-titre {
+  font-size: 1em;
+  font-weight: 550;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+  color: #0F0F0F;
+}
+.snow-carte-sous {
+  margin-top: 0.22em;
+  font-size: 0.8em;
+  font-weight: 450;
+  line-height: 1.3;
+  color: rgba(15, 15, 15, 0.62);
+}
+.snow-carte-icone { width: 1.2em; height: 1.2em; flex: none; color: #0F0F0F; }
+.snow-carte-onde {
+  width: 2.9em;
+  height: 1.05em;
+  flex: none;
+  margin-left: 0.35em;
+  overflow: visible;
+}
+.snow-carte-onde path {
+  fill: none;
+  stroke: #0F0F0F;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Grand écran : la disposition de la maquette. Les cartes extérieures sont
+   tenues par leur bord extérieur, à ±22,5 em de l'axe. */
+.snow-carte--facturation { left:  calc(50% - 22.5em); top: 2.85em; }
+.snow-carte--relances    { right: calc(50% + 6.75em); top: 9.6em; }
+.snow-carte--heures      { left:  calc(50% + 7.8em);  top: 1.45em; }
+.snow-carte--flux        { right: calc(50% - 22.5em); top: 8.65em; padding-block: 0.68em; }
+
+/* Mobile : la scène se resserre sur le portrait. Les cartes recouvrent les
+   cheveux, jamais le visage. */
+@media (max-width: 767.98px) {
+  .snow-carte--facturation { left:  calc(50% - 14em); top: 0.6em; }
+  .snow-carte--heures      { left: auto; right: calc(50% - 14em); top: 0.2em; }
+  .snow-carte--relances    { right: auto; left: calc(50% - 14em); top: 10.5em; }
+  .snow-carte--flux        { right: calc(50% - 14em); top: 12.3em; }
+}
+
+/* Les fils : 1 px de pointillé à 28 % d'encre. Deux tracés, un par
+   disposition — le SVG fait exactement la boîte de la scène, en em. */
+.snow-fils {
+  position: absolute;
+  top: 0;
+  height: 16.5em;
+  overflow: visible;
+}
+.snow-fils path {
+  fill: none;
+  stroke: rgba(15, 15, 15, 0.3);
+  stroke-width: 0.0625;
+  stroke-dasharray: 0.19 0.19;
+  stroke-linecap: round;
+}
+.snow-fils--large  { left: calc(50% - 22.5em); width: 45em; }
+.snow-fils--serree { left: calc(50% - 14em); width: 28em; display: none; }
+@media (max-width: 767.98px) {
+  .snow-fils--large  { display: none; }
+  .snow-fils--serree { display: block; }
+}
+
+/* Apparition : comme les mots — l'opacité, puis le flou, puis la montée —
+   à la suite du descriptif, 90 ms d'écart. Posé, tout est retiré. */
+.snow-scene-el {
+  opacity: 0;
+  filter: blur(calc(var(--snow-flou) * 0.6em));
+  transform: translate3d(0, 0.9em, 0) scale(0.985);
+  transition:
+    opacity    800ms var(--snow-ease),
+    filter    1300ms var(--snow-ease),
+    transform 1500ms var(--snow-land);
+  transition-delay: calc(220ms + var(--i, 0) * 90ms);
+  will-change: transform, filter, opacity;
+}
+.snow-home--in .snow-scene-el {
+  opacity: 1;
+  filter: blur(0px);
+  transform: translate3d(0, 0, 0) scale(1);
+}
+.snow-home--settled .snow-scene-el {
+  filter: none;
+  transform: none;
+  transition: none;
+  will-change: auto;
+}
+
 /* Interface : 14-15 px, approche très légèrement positive — l'inverse du
    display, parce qu'aux petits corps les contreformes se referment. */
 .snow-ui {
@@ -1959,6 +2131,7 @@
   .snow-letter-i,
   .snow-intro-word,
   .snow-mot,
+  .snow-scene-el,
   .snow-intro-stage,
   .snow-intro--out,
   .snow-home,
