@@ -77,9 +77,9 @@ const SETTLE_PAD_MS = 50;  // marge avant de retirer le calque d'une lettre pos�
 
 const NAV = [
   { label: "Accueil", href: "#top", current: true },
-  { label: "Réalisations", href: "#realisations" },
+  { label: "Méthode", href: "#methode" },
   { label: "Services", href: "#services" },
-  { label: "Kairos", href: "#kairos" },
+  { label: "Produits", href: "#produits" },
 ];
 
 export default function Accueil() {
