@@ -1,45 +1,199 @@
-import type { CSSProperties } from "react";
-import { CircleCheck } from "lucide-react";
+import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import { Brain, CircleCheck, Moon } from "lucide-react";
 
 /* La scène sous le titre : un portrait détouré, en noir et blanc, et quatre
-   cartes posées autour, reliées par des pointillés — ce que l'agence enlève
-   des épaules du client, et ce qu'il y gagne.
+   cartes posées autour, reliées par des pointillés — ce que l'agence rend au
+   client.
 
-   TOUT EST EN EM, et un seul em : celui de la scène (--u, voir le CSS). La
-   photo, la position des cartes, leur texte et les pointillés grandissent
-   ensemble ; une carte ne se détache jamais de son fil.
-   Les coordonnées partent de l'axe de la page (x = 0) et du haut de la
-   photo (y = 0). Les cartes extérieures sont tenues par leur bord extérieur,
-   à ±22,5 em : la scène est symétrique au pixel, quelle que soit la largeur
-   de leur texte. Sur mobile (< 768 px), la scène se resserre autour du
-   portrait : autre jeu de coordonnées, mêmes règles.
+   PLACEMENT — tout est en em, un seul em : celui de la scène (--u, voir le
+   CSS). Les cartes extérieures sont tenues par leur bord extérieur, à
+   ±22,5 em de l'axe (±14 em sur mobile) : la scène est symétrique au pixel,
+   quelle que soit la longueur de leur texte.
 
-   Chaque élément sort du flou à son tour, à la suite du descriptif : `debut`
-   est l'indice qui suit le dernier mot. */
+   FLOTTEMENT — la photo et les cartes dérivent doucement, chacune sur deux
+   sinus lents (un par axe) de périodes premières entre elles : le mouvement
+   ne se répète jamais à l'identique, et deux cartes ne bougent jamais
+   ensemble. Amplitude de 0,3 em au plus — on le sent plus qu'on ne le voit.
+   Le mouvement passe par la propriété `translate`, distincte du `transform`
+   de l'apparition : les deux se composent sans se marcher dessus.
+
+   LES FILS — des points ronds, à pas régulier, qui suivent leurs deux bouts.
+   Chaque fil est recalculé à chaque image depuis les mêmes sinus que les
+   cartes : il reste accroché, il ne se détache jamais d'un pixel. Ses bouts
+   sont lus sur la mise en page (offsetLeft…, qui ignore les transforms),
+   donc la longueur du texte d'une carte ne peut pas les décrocher. Le
+   nombre de points est fixé au repos (pathLength) : quand un fil s'étire de
+   quelques %, ses points s'écartent d'autant, sans jamais ramper le long du
+   tracé.
+
+   Mouvement réduit : rien ne flotte, les fils sont tracés une fois. */
 
 type Props = { debut: number };
 
 const i = (n: number) => ({ "--i": n }) as CSSProperties;
 
+type Cle = "photo" | "sommeil" | "heures" | "oubli" | "charge";
+const CLES: Cle[] = ["photo", "sommeil", "heures", "oubli", "charge"];
+
+/* amplitude (em) et période (ms) par axe, déphasage (rad). */
+const FLOTTE: Record<Cle, { ax: number; ay: number; tx: number; ty: number; p: number }> = {
+  photo:   { ax: 0.05, ay: 0.16, tx: 11300, ty: 7900, p: 0.0 },
+  sommeil: { ax: 0.09, ay: 0.30, tx: 8300,  ty: 5300, p: 1.2 },
+  heures:  { ax: 0.08, ay: 0.27, tx: 7900,  ty: 5900, p: 2.7 },
+  oubli:   { ax: 0.09, ay: 0.31, tx: 8900,  ty: 6100, p: 4.1 },
+  charge:  { ax: 0.08, ay: 0.26, tx: 9700,  ty: 5700, p: 5.4 },
+};
+
+/* Un bout de fil : un point sur un bord de carte (at = fraction le long du
+   bord, depuis la gauche ou le haut), décollé de ECART em vers l'extérieur ;
+   ou un point fixe de la photo, en em depuis son coin haut gauche. */
+type Bout =
+  | { el: Exclude<Cle, "photo">; bord: "haut" | "bas" | "gauche" | "droite"; at: number }
+  | { el: "photo"; x: number; y: number };
+/* c1, c2 : poignées de la courbe, en em, relatives à leur bout. */
+type Fil = { a: Bout; b: Bout; c1: [number, number]; c2: [number, number] };
+
+const ECART = 0.42;   // em entre le bout d'un fil et le bord de sa carte
+const PAS = 0.34;     // em entre deux points
+
+const FILS_LARGE: Fil[] = [
+  { a: { el: "sommeil", bord: "bas", at: 0.26 }, b: { el: "oubli", bord: "gauche", at: 0.5 }, c1: [-1.1, 2.4], c2: [-2.7, 0] },
+  { a: { el: "oubli", bord: "haut", at: 0.74 }, b: { el: "photo", x: 1.3, y: 6.8 }, c1: [0, -1.5], c2: [-1.9, 0.2] },
+  { a: { el: "heures", bord: "gauche", at: 0.5 }, b: { el: "photo", x: 13.9, y: 4.8 }, c1: [-1.2, 0], c2: [0.75, -0.95] },
+  { a: { el: "heures", bord: "droite", at: 0.5 }, b: { el: "charge", bord: "haut", at: 0.8 }, c1: [2.3, 0.1], c2: [0.15, -2.8] },
+];
+const FILS_SERREE: Fil[] = [
+  { a: { el: "sommeil", bord: "bas", at: 0.22 }, b: { el: "oubli", bord: "haut", at: 0.22 }, c1: [-1.7, 2.6], c2: [-1.7, -2.6] },
+  { a: { el: "heures", bord: "bas", at: 0.78 }, b: { el: "charge", bord: "haut", at: 0.86 }, c1: [1.7, 3.2], c2: [1.5, -3.2] },
+];
 
 export default function SceneSerenite({ debut }: Props) {
+  const scene = useRef<HTMLDivElement>(null);
+  const svg = useRef<SVGSVGElement>(null);
+  const els = useRef<Partial<Record<Cle, HTMLElement | null>>>({});
+
+  useLayoutEffect(() => {
+    const root = scene.current;
+    const toile = svg.current;
+    if (!root || !toile) return;
+    const reduit = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const serree = window.matchMedia("(max-width: 767.98px)");
+
+    type Boite = { x: number; y: number; w: number; h: number };
+    let u = 16;
+    let boites: Partial<Record<Cle, Boite>> = {};
+    let fils: Fil[] = [];
+    let paths: SVGPathElement[] = [];
+
+    /* Le point de repos d'un bout, en px dans le repère de la scène. */
+    const repos = (b: Bout): [number, number] => {
+      const bx = boites[b.el]!;
+      if (b.el === "photo") return [bx.x + b.x * u, bx.y + b.y * u];
+      const g = ECART * u;
+      switch (b.bord) {
+        case "haut":   return [bx.x + bx.w * b.at, bx.y - g];
+        case "bas":    return [bx.x + bx.w * b.at, bx.y + bx.h + g];
+        case "gauche": return [bx.x - g, bx.y + bx.h * b.at];
+        case "droite": return [bx.x + bx.w + g, bx.y + bx.h * b.at];
+      }
+    };
+
+    const decalage = (k: Cle, t: number): [number, number] => {
+      if (reduit.matches) return [0, 0];
+      const f = FLOTTE[k];
+      return [
+        f.ax * u * Math.sin((2 * Math.PI * t) / f.tx + f.p),
+        f.ay * u * Math.sin((2 * Math.PI * t) / f.ty + f.p * 1.37),
+      ];
+    };
+
+    const trace = (fil: Fil, o: Record<Cle, [number, number]>) => {
+      const [ax, ay] = repos(fil.a);
+      const [bx, by] = repos(fil.b);
+      const [oax, oay] = o[fil.a.el];
+      const [obx, oby] = o[fil.b.el];
+      const A = [ax + oax, ay + oay];
+      const B = [bx + obx, by + oby];
+      const f = (n: number) => n.toFixed(2);
+      return `M ${f(A[0])} ${f(A[1])} C ${f(A[0] + fil.c1[0] * u)} ${f(A[1] + fil.c1[1] * u)}, ${f(B[0] + fil.c2[0] * u)} ${f(B[1] + fil.c2[1] * u)}, ${f(B[0])} ${f(B[1])}`;
+    };
+
+    const zero = () => Object.fromEntries(CLES.map((k) => [k, [0, 0]])) as Record<Cle, [number, number]>;
+
+    /* Mesure au repos : boîtes des éléments, taille de la toile, nombre de
+       points de chaque fil. */
+    const mesurer = () => {
+      u = parseFloat(getComputedStyle(root).fontSize) || 16;
+      boites = {};
+      for (const k of CLES) {
+        const el = els.current[k];
+        if (el) boites[k] = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
+      }
+      const W = root.clientWidth;
+      const H = root.clientHeight;
+      toile.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      toile.setAttribute("width", String(W));
+      toile.setAttribute("height", String(H));
+
+      fils = serree.matches ? FILS_SERREE : FILS_LARGE;
+      toile.replaceChildren();
+      const z = zero();
+      paths = fils.map((fil) => {
+        const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        p.setAttribute("d", trace(fil, z));
+        toile.appendChild(p);
+        const n = Math.max(2, Math.round(p.getTotalLength() / (PAS * u)));
+        p.setAttribute("pathLength", String(n));
+        return p;
+      });
+    };
+
+    const poser = (t: number) => {
+      const o = zero();
+      for (const k of CLES) {
+        o[k] = decalage(k, t);
+        const el = els.current[k];
+        if (el) el.style.translate = `${o[k][0].toFixed(2)}px ${o[k][1].toFixed(2)}px`;
+      }
+      fils.forEach((fil, n) => paths[n]?.setAttribute("d", trace(fil, o)));
+    };
+
+    let raf = 0;
+    const boucle = (t: number) => {
+      poser(t);
+      raf = requestAnimationFrame(boucle);
+    };
+    const lancer = () => {
+      cancelAnimationFrame(raf);
+      poser(performance.now());
+      if (!reduit.matches) raf = requestAnimationFrame(boucle);
+    };
+
+    const remesurer = () => { mesurer(); lancer(); };
+    remesurer();
+    document.fonts?.ready.then(remesurer);
+    const ro = new ResizeObserver(remesurer);
+    ro.observe(root);
+    serree.addEventListener("change", remesurer);
+    reduit.addEventListener("change", lancer);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      serree.removeEventListener("change", remesurer);
+      reduit.removeEventListener("change", lancer);
+    };
+  }, []);
+
+  const ref = (k: Cle) => (el: HTMLElement | null) => { els.current[k] = el; };
+
   return (
-    <div className="snow-scene">
-      {/* Les fils : un tracé par mise en page, dans le repère de la scène
-          (1 unité = 1 em, origine au milieu du bord haut de la photo). */}
-      <svg className="snow-scene-el snow-fils snow-fils--large" viewBox="-22.5 0 45 16.5" aria-hidden style={i(debut + 5)}>
-        <path d="M -18.6 7.15 C -19.9 9.4, -19.2 11.1, -16.35 11.5" />
-        <path d="M -11.2 9.2 C -11.2 7.7, -10.1 6.95, -8.05 6.8" />
-        <path d="M 7.45 3.3 C 6.2 3.3, 5.3 3.75, 4.6 4.75" />
-        <path d="M 15.45 3.3 C 17.9 3.4, 18.6 5.6, 18.3 8.3" />
-      </svg>
-      <svg className="snow-scene-el snow-fils snow-fils--serree" viewBox="-14 0 28 16.5" aria-hidden style={i(debut + 5)}>
-        <path d="M -12.2 4.6 C -13.6 6.6, -13.6 8.6, -12.2 10.3" />
-        <path d="M 12.2 4.1 C 13.6 6.6, 13.6 9.6, 12.2 12.1" />
-      </svg>
+    <div ref={scene} className="snow-scene">
+      <svg ref={svg} className="snow-scene-el snow-fils" aria-hidden style={i(debut + 5)} />
 
       <img
-        className="snow-scene-el snow-scene-photo"
+        ref={ref("photo")}
+        className="snow-scene-el snow-flotte snow-scene-photo"
         style={i(debut)}
         src="/femme-sereine.webp"
         alt=""
@@ -48,33 +202,26 @@ export default function SceneSerenite({ debut }: Props) {
         decoding="async"
       />
 
-      <div className="snow-scene-el snow-carte snow-carte--facturation" style={i(debut + 1)}>
-        <CircleCheck className="snow-carte-icone" strokeWidth={1.75} aria-hidden />
-        <div>
-          <p className="snow-carte-titre">Facturation</p>
-          <p className="snow-carte-sous">100% automatisée</p>
-        </div>
+      <div ref={ref("sommeil")} className="snow-scene-el snow-flotte snow-carte snow-carte--sommeil" style={i(debut + 1)}>
+        <Moon className="snow-carte-icone" strokeWidth={1.75} aria-hidden />
+        <p className="snow-carte-titre">8h de sommeil</p>
       </div>
 
-      <div className="snow-scene-el snow-carte snow-carte--heures" style={i(debut + 2)}>
+      <div ref={ref("heures")} className="snow-scene-el snow-flotte snow-carte snow-carte--heures" style={i(debut + 2)}>
         <div>
           <p className="snow-carte-titre">+12h libérées</p>
           <p className="snow-carte-sous">par semaine</p>
         </div>
       </div>
 
-      <div className="snow-scene-el snow-carte snow-carte--relances" style={i(debut + 3)}>
-        <div>
-          <p className="snow-carte-titre">Relances &amp; Suivi</p>
-          <p className="snow-carte-sous">Zéro action requise</p>
-        </div>
+      <div ref={ref("oubli")} className="snow-scene-el snow-flotte snow-carte snow-carte--oubli" style={i(debut + 3)}>
+        <CircleCheck className="snow-carte-icone" strokeWidth={1.75} aria-hidden />
+        <p className="snow-carte-titre">0 oubli de dossier</p>
       </div>
 
-      <div className="snow-scene-el snow-carte snow-carte--flux" style={i(debut + 4)}>
-        <p className="snow-carte-titre">Flux Kairos</p>
-        <svg className="snow-carte-onde" viewBox="0 0 44 16" aria-hidden>
-          <path d="M1.5 12.5 C 6 12.5, 8 4.5, 13 5 S 19.5 13.5, 25 12 S 32 3, 37 3.2 S 41.5 5, 42.5 6" />
-        </svg>
+      <div ref={ref("charge")} className="snow-scene-el snow-flotte snow-carte snow-carte--charge" style={i(debut + 4)}>
+        <Brain className="snow-carte-icone" strokeWidth={1.75} aria-hidden />
+        <p className="snow-carte-titre">−80% de charge mentale</p>
       </div>
     </div>
   );
