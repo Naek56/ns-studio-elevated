@@ -278,52 +278,45 @@ export default function Accueil() {
             lisibilité. Le header reste HORS de .snow-rise, pour que son
             position: fixed ne soit pas contenu par un ancêtre transformé.
 
-            CE QUI EST ALIGNÉ, ET AVEC QUOI. La barre est une boîte de 880 px
-            centrée sur l'axe de la page, donc sur celui du titre, et elle est
-            désormais TENUE À SES DEUX BOUTS : la marque et les onglets à
-            gauche, le CTA à droite. C'est ce qui règle d'un coup les deux
-            défauts d'avant — le bouton collé aux onglets (8 px les séparaient),
-            et une barre dont l'encre s'arrêtait au milieu parce que le côté
-            gauche était vide. Ici l'encre commence au premier pixel de la
-            mascotte et finit au bord de la pilule : les deux sont des bords
-            pleins, donc centrer la boîte revient à centrer l'encre, sans la
-            compensation optique que réclamait la version précédente.
+            LA BARRE EST SYMÉTRIQUE PAR CONSTRUCTION : une grille à trois
+            colonnes, « 1fr auto 1fr ». Les deux colonnes de côté ont la même
+            largeur quoi qu'elles contiennent, donc la pilule des onglets tombe
+            exactement sur l'axe de la page — celui du titre et de la scène —
+            et le logo et le bouton sont tenus à la même distance des deux
+            bords de l'écran. Les deux bouts sont des bords pleins (le premier
+            pixel de la mascotte, le bord de la pilule) et ont la même hauteur,
+            41 px, comme la pilule des onglets : trois objets, un haut et un
+            bas communs. Sur mobile, pas d'onglets : le logo et le bouton
+            restent tenus aux deux bords. */}
+        <header className="fixed inset-x-0 top-5 z-40 flex justify-center px-5 md:px-8">
+          <nav className="snow-nav grid w-full max-w-[1280px] grid-cols-[1fr_auto_1fr] items-center gap-4">
+            <a href="#top" aria-label="WAY Agency — retour en haut" className="snow-mark snow-fade justify-self-start">
+              <WayLogo className="snow-logo" />
+            </a>
 
-            Le logo est celui de l'agence, tracé depuis le fichier fourni, et il
-            fait EXACTEMENT la hauteur de la pilule : les deux bouts de la barre
-            ont le même haut et le même bas, ce qui se lit comme deux serre-livres
-            plutôt que comme deux objets posés au hasard. */}
-        <header className="fixed inset-x-0 top-5 z-40 flex justify-center px-5">
-          <nav className="snow-nav flex w-full max-w-[880px] items-center justify-between gap-4">
-            <div className="flex items-center gap-4 md:gap-5">
-              <a href="#top" aria-label="WAY Agency — retour en haut" className="snow-mark snow-fade">
-                <WayLogo className="snow-logo" />
-              </a>
-
-              <div data-nav-links className="snow-fade hidden items-center md:flex">
-                {NAV.map((n) => (
-                  <a
-                    key={n.label}
-                    href={n.href}
-                    aria-current={n.current ? "page" : undefined}
-                    className="snow-tab snow-ui rounded-full px-3.5 py-2 text-[14px] transition-colors"
-                    style={{ color: n.current ? "#0F0F0F" : "rgba(15,15,15,0.68)" }}
-                    onMouseEnter={(e) => (e.currentTarget.style.color = "#0F0F0F")}
-                    onMouseLeave={(e) => (e.currentTarget.style.color = n.current ? "#0F0F0F" : "rgba(15,15,15,0.68)")}
-                  >
-                    {n.label}
-                  </a>
-                ))}
-              </div>
+            <div data-nav-links className="snow-onglets snow-fade hidden items-center md:flex">
+              {NAV.map((n) => (
+                <a
+                  key={n.label}
+                  href={n.href}
+                  aria-current={n.current ? "page" : undefined}
+                  className="snow-tab snow-ui text-[14px] transition-colors"
+                  style={{ color: n.current ? "#0F0F0F" : "rgba(15,15,15,0.62)" }}
+                  onMouseEnter={(e) => (e.currentTarget.style.color = "#0F0F0F")}
+                  onMouseLeave={(e) => (e.currentTarget.style.color = n.current ? "#0F0F0F" : "rgba(15,15,15,0.62)")}
+                >
+                  {n.label}
+                </a>
+              ))}
             </div>
 
             <button
               type="button"
               onClick={() => openContact()}
-              className="lg lg-press snow-fade whitespace-nowrap rounded-full px-5 py-2.5 text-[14px]"
+              className="lg lg-press snow-fade col-start-3 justify-self-end whitespace-nowrap rounded-full px-5 py-2.5 text-[14px]"
             >
-              <span className="lg-label sm:hidden">Rendez-vous</span>
-              <span className="lg-label hidden sm:inline">Prendre rendez-vous</span>
+              <span className="lg-label lg:hidden">Rendez-vous</span>
+              <span className="lg-label hidden lg:inline">Prendre rendez-vous</span>
             </button>
           </nav>
         </header>
