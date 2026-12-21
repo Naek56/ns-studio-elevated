@@ -3,7 +3,6 @@ import ContactModal, { openContact } from "@/components/site/ContactModal";
 import SnowFond from "@/components/site/SnowFond";
 import WayLogo from "@/components/site/WayLogo";
 import IntroEncre, { ENCRE_MS } from "@/components/site/IntroEncre";
-import SceneSerenite from "@/components/site/SceneSerenite";
 
 /* Accueil « neige » — fond #FFFAFA, encre #0F0F0F.
 
@@ -28,11 +27,9 @@ import SceneSerenite from "@/components/site/SceneSerenite";
 
 const LETTERS = ["w", "a", "y"] as const;
 
-/* Le titre, mot par mot : chaque mot sort du flou à son tour. Deux lignes
-   écrites en dur — la coupure ne dépend ni de la largeur d'écran ni d'une
-   largeur maximale réglée au dixième d'em. */
-const TITRE = [["votre", "entreprise"], ["mérite", "un", "cerveau"]] as const;
-const NB_MOTS = TITRE.reduce((n, l) => n + l.length, 0);
+/* Le titre, mot par mot : chaque mot sort du flou à son tour. Une seule
+   ligne, qui ne se coupe jamais. */
+const TITRE = [["find", "your", "way"]] as const;
 
 /* L'intro a-t-elle déjà été jouée depuis le chargement de la page ? Une
    variable de module, et pas sessionStorage : elle vit tant que la page vit,
@@ -73,7 +70,7 @@ const LETTER_MS = 1900;    // = transition transform de .snow-letter-i
 const PERCEIVED_MS = 850;  // atterrissage PERÇU (cf. ci-dessus)
 const HOLD_MS = 1000;      // le logo complet respire
 const HANDOFF_MS = 820;    // = la plus longue transition de la sortie de l'intro
-const TITLE_MS = 2750;     // = les fils de la scène, derniers à sortir du flou : délai + transition
+const TITLE_MS = 2000;     // = le dernier mot du titre : délai + transition
 const SETTLE_PAD_MS = 50;  // marge avant de retirer le calque d'une lettre posée
 
 const NAV = [
@@ -281,7 +278,7 @@ export default function Accueil() {
             LA BARRE EST SYMÉTRIQUE PAR CONSTRUCTION : une grille à trois
             colonnes, « 1fr auto 1fr ». Les deux colonnes de côté ont la même
             largeur quoi qu'elles contiennent, donc la pilule des onglets tombe
-            exactement sur l'axe de la page — celui du titre et de la scène —
+            exactement sur l'axe de la page — celui du titre —
             et le logo et le bouton sont tenus à la même distance des deux
             bords de l'écran. Les deux bouts sont des bords pleins (le premier
             pixel de la mascotte, le bord de la pilule) et ont la même hauteur,
@@ -321,9 +318,9 @@ export default function Accueil() {
           </nav>
         </header>
 
-        {/* Le héros : la promesse, ce qu'elle veut dire, puis la scène.
-            Deux ressorts centrent le bloc dans l'écran ; quand la place
-            manque, c'est la scène qui cède, par le bas (voir .snow-hero).
+        {/* Le héros : « find your way », seul, au centre de l'écran. Deux
+            ressorts égaux le centrent ; celui du haut ne descend jamais sous
+            la place de la nav.
             Pas de .snow-fade ici : chaque mot du titre porte sa propre
             opacité, avec son flou. */}
         <main
@@ -331,7 +328,7 @@ export default function Accueil() {
           className="snow-rise snow-hero relative flex flex-col items-center px-6 text-center"
         >
           <div className="snow-hero-ressort snow-hero-ressort--haut" aria-hidden />
-          <h1 className="snow-display" aria-label="votre entreprise mérite un cerveau">
+          <h1 className="snow-display" aria-label="find your way">
             {TITRE.map((ligne, l) => (
               <span key={l} className="snow-ligne" aria-hidden>
                 {ligne.map((mot, i) => {
@@ -346,14 +343,7 @@ export default function Accueil() {
               </span>
             ))}
           </h1>
-          {/* Ce que la promesse veut dire, en une phrase. Il sort du flou
-              après le dernier mot du titre, dans le même geste. */}
-          <p className="snow-mot snow-lede" style={{ "--i": NB_MOTS } as CSSProperties}>
-            Nous automatisons votre gestion administrative pour libérer votre
-            temps et vous permettre de vous concentrer sur l’essentiel.
-          </p>
-          <SceneSerenite debut={NB_MOTS + 1} />
-          <div className="snow-hero-ressort" aria-hidden />
+          <div className="snow-hero-ressort snow-hero-ressort--bas" aria-hidden />
         </main>
       </div>
     </div>
