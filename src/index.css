@@ -569,9 +569,9 @@
 
   /* approche par rôle — un seul endroit à régler */
   --snow-tk-mark:    -0.038em;  /* mot-marque ~120 px */
-  --snow-tk-display: -0.045em;  /* titre ~96 px       */
+  --snow-tk-display: -0.045em;  /* titre ~68 px       */
   /* le corps du titre — voir « Le titre » */
-  --snow-corps-titre: clamp(2.5rem, min(13vw, 15svh), 6rem);
+  --snow-corps-titre: clamp(2rem, min(9.5vw, 10svh), 4.25rem);
   --snow-tk-ui:       0.005em;  /* 14-15 px : un cheveu positif */
 
   /* courbes */
@@ -606,8 +606,8 @@
    UNE LIGNE, qui ne se coupe jamais (.snow-ligne). Elle fait 6,01 em à
    cette graisse et cette approche (mesuré).
 
-   LE CORPS : 13vw, de 40 à 96 px. À 320 px de large, la ligne fait 250 px,
-   dans les 272 que laissent les deux marges de 24 px. Le `min(…, 15svh)`
+   LE CORPS : 9,5vw, de 32 à 68 px. À 390 px de large, la ligne fait 223 px :
+   le titre se pose, il ne crie pas. Le `min(…, 10svh)`
    protège les téléphones en paysage : sur 844 × 390, la largeur seule
    donnerait le corps maximal, et le titre mangerait l'écran.
 
@@ -669,8 +669,8 @@
    netteté : la page continue la phrase commencée par « way ». Trois
    propriétés, trois durées, comme les lettres : l'opacité arrive d'abord, le
    flou se lève ensuite, le mot finit de monter en dernier. Le flou de départ
-   vaut 0,52 em, trois fois celui des lettres : le mot part franchement hors
-   du plan, une nappe de gris dont la forme se resserre lentement. 90 ms d'écart
+   vaut 0,9 em, cinq fois celui des lettres, et se lève en 1,9 s : le mot
+   part très loin hors du plan, une nappe de gris qui se resserre lentement. 90 ms d'écart
    entre deux mots : assez pour lire l'ordre, trop peu pour attendre.
    Le mot est un inline-block (un inline ne se transforme pas) ; l'espace
    entre deux mots reste un vrai caractère, hors du mot : la ligne garde son
@@ -682,12 +682,12 @@
 .snow-mot {
   display: inline-block;
   opacity: 0;
-  filter: blur(calc(var(--snow-flou) * 0.52em));
+  filter: blur(calc(var(--snow-flou) * 0.9em));
   transform: translate3d(0, 0.14em, 0) scale(0.985);
   transition:
-    opacity    800ms var(--snow-ease),
-    filter    1500ms var(--snow-ease),
-    transform 1500ms var(--snow-land);
+    opacity   1000ms var(--snow-ease),
+    filter    1900ms var(--snow-ease),
+    transform 1700ms var(--snow-land);
   transition-delay: calc(220ms + var(--i, 0) * 90ms);
   will-change: transform, filter, opacity;
 }

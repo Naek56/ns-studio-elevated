@@ -70,7 +70,7 @@ const LETTER_MS = 1900;    // = transition transform de .snow-letter-i
 const PERCEIVED_MS = 850;  // atterrissage PERÇU (cf. ci-dessus)
 const HOLD_MS = 1000;      // le logo complet respire
 const HANDOFF_MS = 820;    // = la plus longue transition de la sortie de l'intro
-const TITLE_MS = 2000;     // = le dernier mot du titre : délai + transition
+const TITLE_MS = 2400;     // = le dernier mot du titre : délai + transition (400 + 1900)
 const SETTLE_PAD_MS = 50;  // marge avant de retirer le calque d'une lettre posée
 
 const NAV = [
