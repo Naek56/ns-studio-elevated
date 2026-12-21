@@ -684,6 +684,31 @@
 .snow-home--in .snow-display::before,
 .snow-home--in .snow-display::after { opacity: 1; }
 
+/* LE HALO RESPIRE. Deux respirations lentes, de périodes premières entre
+   elles (6,1 et 8,9 s) : le halo blanc gonfle un peu (6 %), le halo bleu
+   nettement (20 %) et dérive légèrement, si bien que l'auréole bleue
+   s'élargit puis se resserre autour du blanc, sans jamais se répéter tout à
+   fait. Seules `scale` et `translate` bougent — des propriétés de
+   compositeur, indépendantes de l'opacité de l'apparition : la respiration
+   ne coûte rien et ne se mêle pas au fondu. */
+.snow-display::before {
+  animation: snow-halo-blanc 6.1s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  will-change: scale, opacity;
+}
+.snow-display::after {
+  animation: snow-halo-bleu 8.9s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  will-change: scale, translate, opacity;
+}
+@keyframes snow-halo-blanc {
+  from { scale: 0.97; }
+  to   { scale: 1.03; }
+}
+@keyframes snow-halo-bleu {
+  0%   { scale: 0.9;   translate: -0.3em   0.08em; }
+  50%  { scale: 1.01;  translate:  0.1em  -0.12em; }
+  100% { scale: 1.1;   translate:  0.3em   0.06em; }
+}
+
 /* Centrage optique. Une ligne centrée l'est sur sa BOÎTE, pas sur son
    encre : l'approche négative s'applique aussi APRÈS la dernière lettre, et
    l'approche latérale du premier et du dernier glyphe diffère. Un padding p
@@ -1974,6 +1999,9 @@
      et opacity, et ces deux-là arrêtés ne laissent aucune trace — le champ
      reste exactement le champ, il ne dérive plus. */
   .snow-motif   { animation: none; }
+  /* le halo ne respire plus : il reste à sa taille de repos */
+  .snow-display::before,
+  .snow-display::after { animation: none; scale: 1; translate: none; }
   .snow-motif-a { transform: translate3d(  66px, -132px, 0); opacity: 0.82; }
   .snow-motif-b { transform: translate3d( -98px,  -82px, 0); opacity: 0.64; }
 
