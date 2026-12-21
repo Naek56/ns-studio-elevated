@@ -569,9 +569,9 @@
 
   /* approche par rôle — un seul endroit à régler */
   --snow-tk-mark:    -0.038em;  /* mot-marque ~120 px */
-  --snow-tk-display: -0.042em;  /* titre ~76 px       */
+  --snow-tk-display: -0.042em;  /* titre ~60 px       */
   /* le corps du titre — voir « Le titre » */
-  --snow-corps-titre: clamp(1.875rem, min(9.4vw, 11svh), 5rem);
+  --snow-corps-titre: clamp(1.625rem, min(8.2vw, 8.6svh), 3.75rem);
   --snow-tk-ui:       0.005em;  /* 14-15 px : un cheveu positif */
 
   /* courbes */
@@ -613,11 +613,12 @@
    tenir dans 320 px moins les deux marges de 24 px, avec de la marge. Le
    `min(…, 11svh)` protège les téléphones en paysage : sur 844 × 390, la
    largeur seule donnerait le corps maximal, et le titre mangerait la moitié
-   de l'écran. Le plafond monte à 80 px.
+   de l'écran. Plafond : 60 px — le titre annonce la scène, il ne la
+   recouvre pas.
 
    L'approche est à -0,042 em : à 780, les contreformes de Jakarta sont
    larges et supportent un serrage franc sans que les fûts se touchent.
-   L'interligne est à 1,04 : deux lignes de display espacées comme du texte
+   L'interligne est à 1 : deux lignes de display espacées comme du texte
    courant se liraient comme deux titres.
 
    LE RELIEF. Derrière le titre, un halo blanc neige, très large et sans
@@ -631,7 +632,7 @@
                ui-sans-serif, system-ui, sans-serif;
   font-size: var(--snow-corps-titre);
   font-weight: 780;
-  line-height: 1.04;
+  line-height: 1;
   letter-spacing: var(--snow-tk-display);
   margin: 0;
   -webkit-font-smoothing: antialiased;
@@ -647,7 +648,7 @@
 .snow-display::before {
   content: "";
   position: absolute;
-  inset: -0.7em -1.1em;
+  inset: -0.6em -1em;
   z-index: -1;
   background: radial-gradient(closest-side,
     rgba(255, 250, 250, 0.96) 0%,
@@ -712,28 +713,29 @@
 /* ── Le descriptif ────────────────────────────────────────────────────────
    Ce que la promesse veut dire, en une phrase, en second et en petit — et
    SERRÉ : il ne doit prendre au titre ni sa place ni son air.
-     · le corps : 13 à 15 px, contre 30 à 80 pour le titre ;
-     · l'interligne : 1,45, et 1 em seulement sous le titre ;
+     · le corps : 12,5 à 14 px, contre 26 à 60 pour le titre ;
+     · l'interligne : 1,4, et 0,85 em seulement sous le titre ;
      · la graisse : 450 contre 780 ;
      · l'encre : 78 % du noir du titre, encore au-dessus de 7:1 sur le halo
        blanc qui le porte.
    Deux lignes sur grand écran, trois sur téléphone (quatre avant).
-   LARGEUR : jamais plus large que le titre (sa ligne la plus longue fait
-   8,02 fois son corps) ; text-wrap: balance égalise les lignes, et empêche
-   un mot orphelin en fin de phrase.
+   LARGEUR : la ligne la plus longue du titre (8,02 fois son corps) plus
+   1,5 rem de chaque côté, et 33 em au plus : sur téléphone il déborde à
+   peine le titre, ce qui lui épargne une quatrième ligne. text-wrap:
+   balance égalise les lignes, et empêche un mot orphelin en fin de phrase.
    Il sort du flou après le dernier mot du titre, dans le même geste. */
 .snow-lede {
   /* positionné, comme le titre : sinon le halo du titre, peint avec lui
      dans la couche des éléments positionnés, passerait PAR-DESSUS lui. */
   position: relative;
   display: block;
-  margin: 1em auto 0;
-  max-width: min(34em, calc(8.02 * var(--snow-corps-titre)));
+  margin: 0.85em auto 0;
+  max-width: min(33em, calc(8.02 * var(--snow-corps-titre) + 3rem));
   font-family: "Instrument Sans", "Instrument Sans Fallback",
                ui-sans-serif, system-ui, sans-serif;
-  font-size: clamp(0.8125rem, 0.77rem + 0.2vw, 0.9375rem);
+  font-size: clamp(0.78125rem, 0.75rem + 0.15vw, 0.875rem);
   font-weight: 450;
-  line-height: 1.45;
+  line-height: 1.4;
   letter-spacing: -0.002em;
   color: rgba(15, 15, 15, 0.78);
   text-wrap: balance;
@@ -762,13 +764,15 @@
 /* ── La scène ────────────────────────────────────────────────────────────
    Un seul em pour toute la scène, --u : la photo fait 18,65 em de large, les
    cartes et les fils sont placés et dimensionnés en em. Sur grand écran, --u
-   suit la hauteur d'écran (15 à 18 px) sans jamais faire déborder les 45 em
-   de la scène ; sur mobile, la scène fait 28 em et --u suit la largeur.
+   suit la hauteur d'écran (16 à 22 px) sans jamais faire déborder les 45 em
+   de la scène ; sur mobile, la scène fait 28 em et --u suit la largeur, et
+   la photo s'élargit à 23 em : les cartes couvrent un peu plus de cheveux,
+   toujours pas le visage.
    La boîte fait la hauteur de la photo, qui se fond dans la neige par le
    bas ; elle peut céder jusqu'à 12 em. Le découpage ne vaut que pour le
    bas — en haut et sur les côtés, l'ombre des cartes reste entière. */
 .snow-scene {
-  --u: min(clamp(15px, 2.2svh, 18px), calc((100vw - 2rem) / 45));
+  --u: min(clamp(16px, 2.75svh, 22px), calc((100vw - 2rem) / 45));
   position: relative;
   flex: 0 1 19.7em;
   min-height: 12em;
@@ -779,7 +783,8 @@
   pointer-events: none;
 }
 @media (max-width: 767.98px) {
-  .snow-scene { --u: min(13px, calc((100vw - 1.5rem) / 28)); }
+  .snow-scene { --u: min(13px, calc((100vw - 1.5rem) / 28)); flex-basis: 24.3em; }
+  .snow-scene .snow-scene-photo { left: calc(50% - 11.5em); width: 23em; }
 }
 
 .snow-scene-photo {
@@ -2023,37 +2028,22 @@
 }
 .snow-mark:focus-visible { outline: 2px solid #0F0F0F; outline-offset: 4px; }
 
-/* ── Les onglets : une pilule au centre de la barre ──────────────────────
-   41 px de haut, comme le logo et le bouton. Fond blanc à 60 %, filet à 7 %,
-   pas de verre (il est réservé au bouton). L'onglet courant est une pastille
-   blanche pleine, posée dans la pilule par une ombre courte. */
-.snow-onglets {
-  gap: 2px;
-  height: 41px;
-  padding: 4px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.6);
-  border: 1px solid rgba(15, 15, 15, 0.07);
-  box-shadow: 0 1px 2px rgba(15, 15, 15, 0.03);
+/* ── L'onglet actif : le trait pousse depuis le centre ───────────────────*/
+.snow-tab { position: relative; }
+.snow-tab::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 0;
+  height: 1.5px;
+  border-radius: 2px;
+  background: #0F0F0F;
+  transform: translateX(-50%);
+  transition: width 260ms var(--snow-ease);
 }
-.snow-tab {
-  display: inline-flex;
-  align-items: center;
-  height: 31px;
-  padding: 0 14px;
-  border-radius: 9999px;
-  white-space: nowrap;
-  transition: color 200ms var(--snow-ease), background-color 200ms var(--snow-ease);
-}
-.snow-tab[aria-current="page"] {
-  background: #FFFFFF;
-  box-shadow:
-    0 1px 2px rgba(15, 15, 15, 0.08),
-    0 0 0 1px rgba(15, 15, 15, 0.05);
-}
-@media (hover: hover) and (pointer: fine) {
-  .snow-tab:not([aria-current="page"]):hover { background: rgba(15, 15, 15, 0.04); }
-}
+.snow-tab[aria-current="page"]::after,
+.snow-tab:hover::after { width: calc(100% - 1.75rem); }
 
 .snow a:focus-visible,
 .snow button:focus-visible {

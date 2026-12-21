@@ -285,25 +285,25 @@ export default function Accueil() {
             et le logo et le bouton sont tenus à la même distance des deux
             bords de l'écran. Les deux bouts sont des bords pleins (le premier
             pixel de la mascotte, le bord de la pilule) et ont la même hauteur,
-            41 px, comme la pilule des onglets : trois objets, un haut et un
-            bas communs. Sur mobile, pas d'onglets : le logo et le bouton
-            restent tenus aux deux bords. */}
+            41 px. Les onglets sont du texte nu, le trait de l'onglet courant
+            dessous. Sur mobile, pas d'onglets : le logo et le bouton restent
+            tenus aux deux bords. */}
         <header className="fixed inset-x-0 top-5 z-40 flex justify-center px-5 md:px-8">
           <nav className="snow-nav grid w-full max-w-[1280px] grid-cols-[1fr_auto_1fr] items-center gap-4">
             <a href="#top" aria-label="WAY Agency — retour en haut" className="snow-mark snow-fade justify-self-start">
               <WayLogo className="snow-logo" />
             </a>
 
-            <div data-nav-links className="snow-onglets snow-fade hidden items-center md:flex">
+            <div data-nav-links className="snow-fade hidden items-center md:flex">
               {NAV.map((n) => (
                 <a
                   key={n.label}
                   href={n.href}
                   aria-current={n.current ? "page" : undefined}
-                  className="snow-tab snow-ui text-[14px] transition-colors"
-                  style={{ color: n.current ? "#0F0F0F" : "rgba(15,15,15,0.62)" }}
+                  className="snow-tab snow-ui rounded-full px-3.5 py-2 text-[14px] transition-colors"
+                  style={{ color: n.current ? "#0F0F0F" : "rgba(15,15,15,0.68)" }}
                   onMouseEnter={(e) => (e.currentTarget.style.color = "#0F0F0F")}
-                  onMouseLeave={(e) => (e.currentTarget.style.color = n.current ? "#0F0F0F" : "rgba(15,15,15,0.62)")}
+                  onMouseLeave={(e) => (e.currentTarget.style.color = n.current ? "#0F0F0F" : "rgba(15,15,15,0.68)")}
                 >
                   {n.label}
                 </a>
