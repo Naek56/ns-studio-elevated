@@ -27,9 +27,13 @@ import IntroEncre, { ENCRE_MS } from "@/components/site/IntroEncre";
 
 const LETTERS = ["w", "a", "y"] as const;
 
-/* Le titre, mot par mot : chaque mot sort du flou à son tour. Une seule
-   ligne, qui ne se coupe jamais. */
-const TITRE = [["find", "your", "way"]] as const;
+/* Le titre, mot par mot : chaque mot sort du flou à son tour. Deux lignes
+   de longueur voisine, coupées à la main et jamais par le navigateur. */
+const TITRE = [["Votre", "entreprise"], ["mérite", "un", "cerveau."]] as const;
+const TITRE_TEXTE = TITRE.map((l) => l.join(" ")).join(" ");
+
+const DESCRIPTIF =
+  "Moins de charge mentale, plus de marge de manœuvre. On met en place des systèmes qui encaissent l’administratif à votre place.";
 
 /* L'intro a-t-elle déjà été jouée depuis le chargement de la page ? Une
    variable de module, et pas sessionStorage : elle vit tant que la page vit,
@@ -70,7 +74,7 @@ const LETTER_MS = 1900;    // = transition transform de .snow-letter-i
 const PERCEIVED_MS = 850;  // atterrissage PERÇU (cf. ci-dessus)
 const HOLD_MS = 1000;      // le logo complet respire
 const HANDOFF_MS = 820;    // = la plus longue transition de la sortie de l'intro
-const TITLE_MS = 2000;     // = le dernier mot du titre : délai + transition
+const TITLE_MS = 2300;     // = le descriptif, dernier posé : délai + transition
 const SETTLE_PAD_MS = 50;  // marge avant de retirer le calque d'une lettre posée
 
 const NAV = [
@@ -318,8 +322,8 @@ export default function Accueil() {
           </nav>
         </header>
 
-        {/* Le héros : « find your way », seul, au centre de l'écran. Deux
-            ressorts égaux le centrent ; celui du haut ne descend jamais sous
+        {/* Le héros : le titre et son descriptif, au centre de l'écran. Deux
+            ressorts égaux les centrent ; celui du haut ne descend jamais sous
             la place de la nav.
             Pas de .snow-fade ici : chaque mot du titre porte sa propre
             opacité, avec son flou. */}
@@ -328,7 +332,7 @@ export default function Accueil() {
           className="snow-rise snow-hero relative flex flex-col items-center px-6 text-center"
         >
           <div className="snow-hero-ressort snow-hero-ressort--haut" aria-hidden />
-          <h1 className="snow-display" aria-label="find your way">
+          <h1 className="snow-display" aria-label={TITRE_TEXTE}>
             {TITRE.map((ligne, l) => (
               <span key={l} className="snow-ligne" aria-hidden>
                 {ligne.map((mot, i) => {
@@ -343,6 +347,7 @@ export default function Accueil() {
               </span>
             ))}
           </h1>
+          <p className="snow-lede">{DESCRIPTIF}</p>
           <div className="snow-hero-ressort snow-hero-ressort--bas" aria-hidden />
         </main>
       </div>

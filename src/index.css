@@ -571,7 +571,7 @@
   --snow-tk-mark:    -0.038em;  /* mot-marque ~120 px */
   --snow-tk-display: -0.045em;  /* titre ~64 px       */
   /* le corps du titre — voir « Le titre » */
-  --snow-corps-titre: clamp(2rem, 5.2vw, 4rem);
+  --snow-corps-titre: clamp(1.9rem, min(9.6vw, 1.5rem + 3.4vw), 4rem);
   --snow-tk-ui:       0.005em;  /* 14-15 px : un cheveu positif */
 
   /* courbes */
@@ -598,22 +598,19 @@
 
 
 /* ── Le titre ─────────────────────────────────────────────────────────────
-   « find your way », seul. Plus Jakarta Sans 800 : un grotesque géométrique
-   aux formes rondes et larges, à sa graisse la plus forte — un mot net et
-   plein, sans autre effet que son apparition. Tout en minuscules, comme le
-   mot-marque.
+   « Votre entreprise mérite un cerveau. » Plus Jakarta Sans 800 : un
+   grotesque géométrique aux formes rondes et larges, à sa graisse la plus
+   forte — une phrase nette et pleine, sans autre effet que son apparition.
 
-   UNE LIGNE, qui ne se coupe jamais (.snow-ligne). Elle fait 6,01 em à
-   cette graisse et cette approche (mesuré).
-
-   LE CORPS : celui du tout premier « find your way », 5,2vw de 32 à 64 px.
+   DEUX LIGNES de longueur voisine, coupées à la main (.snow-ligne ne se
+   coupe jamais) : « Votre entreprise » / « mérite un cerveau. ».
 
    L'approche est à -0,045 em : à 800, les contreformes de Jakarta sont
    larges et supportent un serrage franc sans que les fûts se touchent.
 
-   Derrière le titre, un halo blanc neige, très large et sans bord, éteint
-   les lames grises du fond là où se posent les lettres : le noir s'y détache
-   sur du blanc franc. Il s'allume avec les mots. */
+   Interligne 1,08 : assez serré pour que les deux lignes se lisent un seul
+   bloc, assez pour que l'accent de « mérite » ne touche pas le jambage du
+   p d'« entreprise ». */
 .snow-display {
   position: relative;
   isolation: isolate;
@@ -621,10 +618,10 @@
                ui-sans-serif, system-ui, sans-serif;
   font-size: var(--snow-corps-titre);
   font-weight: 800;
-  line-height: 1;
+  line-height: 1.08;
   letter-spacing: var(--snow-tk-display);
   /* le serrage des lettres serre aussi les espaces : on les rouvre, pour
-     que les trois mots se lisent trois. */
+     que les mots se lisent séparés. */
   word-spacing: 0.06em;
   color: #0A0A0A;
   /* L'OMBRE DE PORTÉE. Deux couches, toutes deux sous les lettres : une
@@ -645,77 +642,18 @@
   display: block;
   white-space: nowrap;
 }
-/* LES DEUX HALOS, l'un dans l'autre, derrière le titre.
-   · Le halo blanc (::before) est PLEIN sur la moitié de son rayon : là où se
-     posent les lettres, plus de lame ni de ruban bleu, rien que le blanc
-     neige. Puis il s'efface sans bord.
-   · Le halo bleu (::after), deux fois plus large, dessous : le bleu des
-     rubans du fond (74, 128, 242), à 20 % au plus. Couvert au centre par le
-     blanc, il n'affleure qu'autour de lui — une auréole, pas une tache.
-   Les deux s'allument avec les mots. */
-.snow-display::before,
-.snow-display::after {
-  content: "";
-  position: absolute;
-  opacity: 0;
-  transition: opacity 1600ms var(--snow-ease) 200ms;
-  pointer-events: none;
-}
-.snow-display::before {
-  inset: -1.1em -1.6em;
-  z-index: -1;
-  background: radial-gradient(closest-side,
-    rgba(255, 250, 250, 1)    0%,
-    rgba(255, 250, 250, 1)   54%,
-    rgba(255, 250, 250, 0.86) 68%,
-    rgba(255, 250, 250, 0.42) 85%,
-    rgba(255, 250, 250, 0)   100%);
-}
-.snow-display::after {
-  inset: -2.6em -3.6em;
-  z-index: -2;
-  background: radial-gradient(closest-side,
-    rgba(74, 128, 242, 0.2)   0%,
-    rgba(74, 128, 242, 0.19) 44%,
-    rgba(74, 128, 242, 0.11) 66%,
-    rgba(74, 128, 242, 0.035) 86%,
-    rgba(74, 128, 242, 0)   100%);
-}
-.snow-home--in .snow-display::before,
-.snow-home--in .snow-display::after { opacity: 1; }
-
-/* LE HALO RESPIRE. Deux respirations lentes, de périodes premières entre
-   elles (6,1 et 8,9 s) : le halo blanc gonfle un peu (6 %), le halo bleu
-   nettement (20 %) et dérive légèrement, si bien que l'auréole bleue
-   s'élargit puis se resserre autour du blanc, sans jamais se répéter tout à
-   fait. Seules `scale` et `translate` bougent — des propriétés de
-   compositeur, indépendantes de l'opacité de l'apparition : la respiration
-   ne coûte rien et ne se mêle pas au fondu. */
-.snow-display::before {
-  animation: snow-halo-blanc 6.1s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
-  will-change: scale, opacity;
-}
-.snow-display::after {
-  animation: snow-halo-bleu 8.9s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
-  will-change: scale, translate, opacity;
-}
-@keyframes snow-halo-blanc {
-  from { scale: 0.97; }
-  to   { scale: 1.03; }
-}
-@keyframes snow-halo-bleu {
-  0%   { scale: 0.9;   translate: -0.3em   0.08em; }
-  50%  { scale: 1.01;  translate:  0.1em  -0.12em; }
-  100% { scale: 1.1;   translate:  0.3em   0.06em; }
-}
-
 /* Centrage optique. Une ligne centrée l'est sur sa BOÎTE, pas sur son
    encre : l'approche négative s'applique aussi APRÈS la dernière lettre, et
    l'approche latérale du premier et du dernier glyphe diffère. Un padding p
    à droite décale l'encre de p/2 vers la gauche. Valeur mesurée au scan des
    colonnes d'encre en DPR 2, de 320 à 1920 px. Propre à CETTE police et à
-   CE texte : à remesurer dès que l'un des deux change. */
-.snow-ligne { padding-inline-end: 0.06em; }
+   CE texte : à remesurer dès que l'un des deux change.
+   Une valeur par ligne : « Votre entreprise » penche à droite (approche
+   finale du e), on la ramène par un padding à droite ; « mérite un
+   cerveau. » penche à gauche (le point, et son approche), on la ramène par
+   un padding à gauche, qui décale l'encre de p/2 vers la droite. */
+.snow-ligne:nth-child(1) { padding-inline-end: 0.029em; }
+.snow-ligne:nth-child(2) { padding-inline-start: 0.034em; }
 
 /* LE FLOU DU TITRE. Chaque mot sort du flou à son tour — le même geste que
    les lettres de l'intro, qui arrivent floues parce qu'hors du plan de
@@ -764,7 +702,41 @@
    fait paraître centré. Le ressort du haut ne descend jamais sous la place
    de la nav. */
 .snow-hero { height: 100svh; min-height: 20rem; }
-.snow-hero > .snow-display { flex: none; }
+.snow-hero > .snow-display,
+.snow-hero > .snow-lede { flex: none; }
+
+/* LE DESCRIPTIF. La voix du site (Instrument Sans), en gris d'encre :
+   il se lit après le titre, jamais avec lui. Une mesure courte, et des
+   lignes équilibrées par le navigateur (text-wrap: balance) — pas de mot
+   seul en bout de paragraphe. Il arrive après le dernier mot du titre, par
+   le même geste en plus court : une montée et un flou léger qui se lève. */
+.snow-lede {
+  max-width: 31em;
+  margin: clamp(1.1rem, 2.4vw, 1.6rem) 0 0;
+  font-size: clamp(0.95rem, 0.78rem + 0.55vw, 1.15rem);
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: 0.002em;
+  color: rgba(15, 15, 15, 0.64);
+  text-wrap: balance;
+  opacity: 0;
+  filter: blur(calc(var(--snow-flou) * 4px));
+  transform: translate3d(0, 0.5em, 0);
+  transition:
+    opacity    900ms var(--snow-ease) 950ms,
+    filter    1200ms var(--snow-ease) 950ms,
+    transform 1300ms var(--snow-land) 950ms;
+}
+.snow-home--in .snow-lede {
+  opacity: 1;
+  filter: blur(0px);
+  transform: translate3d(0, 0, 0);
+}
+.snow-home--settled .snow-lede {
+  filter: none;
+  transform: none;
+  transition: none;
+}
 .snow-hero-ressort { flex: 1 1 0; }
 .snow-hero-ressort--haut { min-height: 5.75rem; }
 .snow-hero-ressort--bas { flex-grow: 1.12; }
@@ -1999,9 +1971,6 @@
      et opacity, et ces deux-là arrêtés ne laissent aucune trace — le champ
      reste exactement le champ, il ne dérive plus. */
   .snow-motif   { animation: none; }
-  /* le halo ne respire plus : il reste à sa taille de repos */
-  .snow-display::before,
-  .snow-display::after { animation: none; scale: 1; translate: none; }
   .snow-motif-a { transform: translate3d(  66px, -132px, 0); opacity: 0.82; }
   .snow-motif-b { transform: translate3d( -98px,  -82px, 0); opacity: 0.64; }
 
@@ -2009,8 +1978,7 @@
   .snow-letter-i,
   .snow-intro-word,
   .snow-mot,
-  .snow-display::before,
-  .snow-display::after,
+  .snow-lede,
   .snow-intro-stage,
   .snow-intro--out,
   .snow-home,
