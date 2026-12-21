@@ -27,9 +27,9 @@ import IntroEncre, { ENCRE_MS } from "@/components/site/IntroEncre";
 
 const LETTERS = ["w", "a", "y"] as const;
 
-/* Le titre, mot par mot : chaque mot sort du flou à son tour. Une seule
-   ligne, qui ne se coupe jamais. */
-const TITRE = [["Votre", "entreprise", "mérite", "un", "cerveau."]] as const;
+/* Le titre, mot par mot : chaque mot sort du flou à son tour. Deux lignes
+   de longueur voisine, coupées à la main et jamais par le navigateur. */
+const TITRE = [["Votre", "entreprise"], ["mérite", "un", "cerveau."]] as const;
 const TITRE_TEXTE = TITRE.map((l) => l.join(" ")).join(" ");
 
 const DESCRIPTIF =
