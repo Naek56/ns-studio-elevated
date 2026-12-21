@@ -6,8 +6,8 @@ export default function Confidentialite() {
     <PageLegale surtitre="vos données" titre="politique de confidentialité">
       <Bloc titre="Données collectées">
         <p>
-          Nous collectons les comportements de navigation des visiteurs via le système Kairos — clics,
-          scrolls, pages visitées et durée de visite.
+          Si vous acceptez les cookies, nous mesurons la navigation sur le site à l'aide d'un outil de
+          mesure d'audience interne — clics, scrolls, pages visitées et durée de visite.
         </p>
         <p>
           Si vous remplissez le formulaire de contact, nous collectons également vos données de contact —
