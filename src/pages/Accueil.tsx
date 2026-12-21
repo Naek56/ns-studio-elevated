@@ -3,6 +3,7 @@ import ContactModal, { openContact } from "@/components/site/ContactModal";
 import SnowFond from "@/components/site/SnowFond";
 import WayLogo from "@/components/site/WayLogo";
 import IntroEncre, { ENCRE_MS } from "@/components/site/IntroEncre";
+import SnowNeurones from "@/components/site/SnowNeurones";
 
 /* Accueil « neige » — fond #FFFAFA, encre #0F0F0F.
 
@@ -327,6 +328,8 @@ export default function Accueil() {
           id="top"
           className="snow-rise snow-hero relative flex flex-col items-center px-6 text-center"
         >
+          {/* le réseau de neurones : des bords de l'écran jusqu'au halo */}
+          <SnowNeurones />
           <div className="snow-hero-ressort snow-hero-ressort--haut" aria-hidden />
           <h1 className="snow-display" aria-label="find your way">
             {TITRE.map((ligne, l) => (

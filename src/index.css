@@ -764,6 +764,59 @@
    fait paraître centré. Le ressort du haut ne descend jamais sous la place
    de la nav. */
 .snow-hero { height: 100svh; min-height: 20rem; }
+
+/* LES NEURONES (voir SnowNeurones). Une couche entre le fond et le titre :
+   dans le DOM avant le h1, elle est peinte sous lui, donc sous ses deux
+   halos — les troncs plongent dans le blanc et s'y dissolvent. Un peu plus
+   appuyée que les rubans du fond, qu'elle doit dépasser, et bien en deçà du
+   titre, qu'elle ne doit jamais concurrencer : du bleu du fond, jamais du
+   noir. Elle s'efface sous la barre de navigation, pour laisser le logo et
+   le bouton respirer. */
+.snow-neurones {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, rgba(0,0,0,0.35) 56px, #000 132px);
+          mask-image: linear-gradient(to bottom, transparent 0, rgba(0,0,0,0.35) 56px, #000 132px);
+  opacity: 0;
+  transition: opacity 2400ms var(--snow-ease) 500ms;
+}
+.snow-neurones svg { position: absolute; inset: 0; display: block; }
+.snow-home--in .snow-neurones { opacity: 1; }
+.nr-tronc   { fill: rgba(74,128,242,0.40); }
+.nr-branche { fill: rgba(74,128,242,0.30); }
+.nr-brin    { fill: rgba(74,128,242,0.23); }
+.nr-bout    { fill: rgba(74,128,242,0.34); }
+.nr-corps   { fill: rgba(60,112,236,0.70); }
+
+/* L'INFLUX : un point de lumière parcourt un tronc, du bord au titre, puis
+   se tait longtemps. Il naît à l'écran posé, jamais pendant l'apparition. */
+.snow-influx {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgb(150,190,255);
+  box-shadow: 0 0 6px 2px rgba(96,150,245,0.55), 0 0 16px 6px rgba(96,150,245,0.22);
+  offset-rotate: 0deg;
+  opacity: 0;
+  animation-name: snow-influx;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  animation-iteration-count: infinite;
+  animation-play-state: paused;
+  will-change: offset-distance, opacity;
+}
+.snow-home--settled .snow-influx { animation-play-state: running; }
+@keyframes snow-influx {
+  0%   { offset-distance: 0%;   opacity: 0; }
+  6%   { opacity: 0.9; }
+  40%  { opacity: 0.9; }
+  48%  { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
 .snow-hero > .snow-display { flex: none; }
 .snow-hero-ressort { flex: 1 1 0; }
 .snow-hero-ressort--haut { min-height: 5.75rem; }
@@ -2002,6 +2055,9 @@
   /* le halo ne respire plus : il reste à sa taille de repos */
   .snow-display::before,
   .snow-display::after { animation: none; scale: 1; translate: none; }
+  /* le réseau reste, immobile ; plus d'influx qui le parcourt */
+  .snow-neurones { transition: none; opacity: 1; }
+  .snow-influx { display: none; }
   .snow-motif-a { transform: translate3d(  66px, -132px, 0); opacity: 0.82; }
   .snow-motif-b { transform: translate3d( -98px,  -82px, 0); opacity: 0.64; }
 
