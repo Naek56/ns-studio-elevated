@@ -569,9 +569,9 @@
 
   /* approche par rôle — un seul endroit à régler */
   --snow-tk-mark:    -0.038em;  /* mot-marque ~120 px */
-  --snow-tk-display: -0.028em;  /* titre ~68 px       */
+  --snow-tk-display: -0.042em;  /* titre ~76 px       */
   /* le corps du titre — voir « Le titre » */
-  --snow-corps-titre: clamp(1.875rem, min(9.4vw, 11svh), 4.5rem);
+  --snow-corps-titre: clamp(1.875rem, min(9.4vw, 11svh), 5rem);
   --snow-tk-ui:       0.005em;  /* 14-15 px : un cheveu positif */
 
   /* courbes */
@@ -598,35 +598,42 @@
 
 
 /* ── Le titre ─────────────────────────────────────────────────────────────
-   Instrument Sans 650 — la MÊME famille que « way » dans l'intro, et la
-   police du titre d'origine. La page n'a qu'une voix : le mot qui se pose à
-   l'ouverture et le titre qui lui succède sont écrits de la même main, et la
-   passation ne change pas de police au milieu. Tout en minuscules, comme le
-   mot-marque.
+   Plus Jakarta Sans 780 : un grotesque géométrique aux formes rondes et
+   larges, plus franc qu'Instrument Sans (que garde « way », dans l'intro et
+   dans la barre). Le titre est LA phrase de la page : il prend une voix à
+   lui, plus grasse, plus ronde, qui répond à la mascotte. Tout en minuscules,
+   comme le mot-marque.
 
    DEUX LIGNES, ÉCRITES EN DUR (.snow-ligne) : « votre entreprise / mérite
    un cerveau ». La coupure ne dépend donc d'aucune largeur — le sujet, puis
    ce qu'il mérite, sur tous les écrans.
 
    LE CORPS. Le plancher est dicté par la ligne la plus longue, « mérite un
-   cerveau » (MESURE_L2 em, voir --snow-corps-titre) : elle doit tenir dans
-   320 px moins les deux marges de 24 px, avec de la marge. Le `min(…, 11svh)`
-   protège les téléphones en paysage : sur 844 × 390, la largeur seule
-   donnerait le corps maximal, et le titre mangerait la moitié de l'écran.
+   cerveau », 8,02 em à cette graisse et cette approche (mesuré) : elle doit
+   tenir dans 320 px moins les deux marges de 24 px, avec de la marge. Le
+   `min(…, 11svh)` protège les téléphones en paysage : sur 844 × 390, la
+   largeur seule donnerait le corps maximal, et le titre mangerait la moitié
+   de l'écran. Le plafond monte à 80 px.
 
-   L'approche est à -0,028 em, celle du titre d'origine : entre -0,02 et
-   -0,03, Instrument Sans se tient sans que les fûts se touchent.
-   L'interligne est à 1,06 : deux lignes de display espacées comme du texte
-   courant se liraient comme deux titres. */
+   L'approche est à -0,042 em : à 780, les contreformes de Jakarta sont
+   larges et supportent un serrage franc sans que les fûts se touchent.
+   L'interligne est à 1,04 : deux lignes de display espacées comme du texte
+   courant se liraient comme deux titres.
+
+   LE RELIEF. Derrière le titre, un halo blanc neige, très large et sans
+   bord, éteint les lames grises du fond là où se posent les lettres : le
+   noir s'y détache sur du blanc franc, et le titre semble avancer d'un plan.
+   Il s'allume avec les mots. */
 .snow-display {
-  font-family: "Instrument Sans", "Instrument Sans Fallback",
+  position: relative;
+  isolation: isolate;
+  font-family: "Plus Jakarta Sans", "Instrument Sans", "Instrument Sans Fallback",
                ui-sans-serif, system-ui, sans-serif;
   font-size: var(--snow-corps-titre);
-  font-weight: 650;
-  line-height: 1.06;
+  font-weight: 780;
+  line-height: 1.04;
   letter-spacing: var(--snow-tk-display);
   margin: 0;
-  font-size-adjust: ex-height 0.51;   /* no-op une fois Instrument chargée ; cale le secours */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   hyphens: none;
@@ -637,25 +644,39 @@
   display: block;
   white-space: nowrap;
 }
+.snow-display::before {
+  content: "";
+  position: absolute;
+  inset: -0.7em -1.1em;
+  z-index: -1;
+  background: radial-gradient(closest-side,
+    rgba(255, 250, 250, 0.96) 0%,
+    rgba(255, 250, 250, 0.82) 48%,
+    rgba(255, 250, 250, 0.36) 78%,
+    rgba(255, 250, 250, 0) 100%);
+  opacity: 0;
+  transition: opacity 1600ms var(--snow-ease) 200ms;
+  pointer-events: none;
+}
+.snow-home--in .snow-display::before { opacity: 1; }
 
 /* Centrage optique, ligne par ligne. Une ligne centrée l'est sur sa BOÎTE,
    pas sur son encre : l'approche négative s'applique aussi APRÈS la dernière
    lettre, et l'approche latérale du premier et du dernier glyphe diffère.
-   Mesuré au scan des colonnes d'encre en DPR 2, de 320 à 1920 px, l'encre
-   tombait à droite de l'axe de 0,0057 em (« votre entreprise ») et de
-   0,0138 em (« mérite un cerveau ») — 0,4 et 1 px à 72 px de corps. Un
-   padding p décale l'encre de p/2 : d'où les deux valeurs. Propres à CETTE
-   police et à CE texte : à remesurer dès que l'un des deux change. */
-.snow-ligne:first-child { padding-inline-end: 0.0114em; }
-.snow-ligne:last-child  { padding-inline-end: 0.0276em; }
+   Un padding p à droite décale l'encre de p/2 vers la gauche. Valeurs
+   mesurées au scan des colonnes d'encre en DPR 2, de 320 à 1920 px, en
+   Plus Jakarta Sans 780 à -0,042 em. Propres à CETTE police et à CE texte :
+   à remesurer dès que l'un des deux change. */
+.snow-ligne:first-child { padding-inline-end: 0.024em; }
+.snow-ligne:last-child  { padding-inline-end: 0.05em; }
 
 /* LE FLOU DU TITRE. Chaque mot sort du flou à son tour — le même geste que
    les lettres de l'intro, qui arrivent floues parce qu'hors du plan de
    netteté : la page continue la phrase commencée par « way ». Trois
    propriétés, trois durées, comme les lettres : l'opacité arrive d'abord, le
    flou se lève ensuite, le mot finit de monter en dernier. Le flou de départ
-   vaut 0,34 em, le double de celui des lettres : le mot part franchement
-   hors du plan, une tache de gris dont la forme se resserre. 90 ms d'écart
+   vaut 0,52 em, trois fois celui des lettres : le mot part franchement hors
+   du plan, une nappe de gris dont la forme se resserre lentement. 90 ms d'écart
    entre deux mots : assez pour lire l'ordre, trop peu pour attendre.
    Le mot est un inline-block (un inline ne se transforme pas) ; l'espace
    entre deux mots reste un vrai caractère, hors du mot : la ligne garde son
@@ -667,11 +688,11 @@
 .snow-mot {
   display: inline-block;
   opacity: 0;
-  filter: blur(calc(var(--snow-flou) * 0.34em));
+  filter: blur(calc(var(--snow-flou) * 0.52em));
   transform: translate3d(0, 0.14em, 0) scale(0.985);
   transition:
     opacity    800ms var(--snow-ease),
-    filter    1300ms var(--snow-ease),
+    filter    1500ms var(--snow-ease),
     transform 1500ms var(--snow-land);
   transition-delay: calc(220ms + var(--i, 0) * 90ms);
   will-change: transform, filter, opacity;
@@ -689,36 +710,37 @@
 }
 
 /* ── Le descriptif ────────────────────────────────────────────────────────
-   Ce que la promesse veut dire, en une phrase, en second et en petit. Trois
-   écarts le placent après le titre :
-     · le corps : 14 à 16 px, contre 30 à 72 pour le titre ;
-     · la graisse : 450 contre 650 ;
-     · l'encre : 84 % du noir du titre — 7,9:1 au pire contre le pixel de
-       fond le plus sombre derrière lui (mesure de la première version du
-       descriptif), au-dessus du plancher AAA, même en petit corps.
-   Même famille que le titre : un seul grotesque dans le bloc.
+   Ce que la promesse veut dire, en une phrase, en second et en petit — et
+   SERRÉ : il ne doit prendre au titre ni sa place ni son air.
+     · le corps : 13 à 15 px, contre 30 à 80 pour le titre ;
+     · l'interligne : 1,45, et 1 em seulement sous le titre ;
+     · la graisse : 450 contre 780 ;
+     · l'encre : 78 % du noir du titre, encore au-dessus de 7:1 sur le halo
+       blanc qui le porte.
+   Deux lignes sur grand écran, trois sur téléphone (quatre avant).
    LARGEUR : jamais plus large que le titre (sa ligne la plus longue fait
-   8,03 fois son corps) ; text-wrap: balance égalise les lignes, et empêche
+   8,02 fois son corps) ; text-wrap: balance égalise les lignes, et empêche
    un mot orphelin en fin de phrase.
-   Il sort du flou après le dernier mot du titre, dans le même geste — son
-   flou est plus large en em parce que son corps est plus petit : 0,5 em de
-   15 px, environ 7 px. */
+   Il sort du flou après le dernier mot du titre, dans le même geste. */
 .snow-lede {
+  /* positionné, comme le titre : sinon le halo du titre, peint avec lui
+     dans la couche des éléments positionnés, passerait PAR-DESSUS lui. */
+  position: relative;
   display: block;
-  margin: 1.5em auto 0;
-  max-width: min(30em, calc(8.03 * var(--snow-corps-titre)));
+  margin: 1em auto 0;
+  max-width: min(34em, calc(8.02 * var(--snow-corps-titre)));
   font-family: "Instrument Sans", "Instrument Sans Fallback",
                ui-sans-serif, system-ui, sans-serif;
-  font-size: clamp(0.875rem, 0.82rem + 0.2vw, 1rem);
+  font-size: clamp(0.8125rem, 0.77rem + 0.2vw, 0.9375rem);
   font-weight: 450;
-  line-height: 1.55;
-  letter-spacing: -0.004em;
-  color: rgba(15, 15, 15, 0.84);
+  line-height: 1.45;
+  letter-spacing: -0.002em;
+  color: rgba(15, 15, 15, 0.78);
   text-wrap: balance;
   hyphens: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  filter: blur(calc(var(--snow-flou) * 0.5em));
+  filter: blur(calc(var(--snow-flou) * 0.6em));
   pointer-events: auto;
 }
 .snow-home--in .snow-lede { filter: blur(0px); }
@@ -748,7 +770,7 @@
 .snow-scene {
   --u: min(clamp(15px, 2.2svh, 18px), calc((100vw - 2rem) / 45));
   position: relative;
-  flex: 0 1 22.25em;
+  flex: 0 1 19.7em;
   min-height: 12em;
   width: 100%;
   margin-top: clamp(1.25rem, 3.4svh, 2.5rem);
@@ -771,11 +793,11 @@
      l'image : on fond le bas ET les côtés, pour qu'aucun bord droit ne se
      lise — le portrait se dissout dans la neige. */
   -webkit-mask-image:
-    linear-gradient(to bottom, #000 54%, transparent 92%),
+    linear-gradient(to bottom, #000 60%, transparent 97%),
     linear-gradient(to right, transparent, #000 15%, #000 85%, transparent);
   -webkit-mask-composite: source-in;
           mask-image:
-    linear-gradient(to bottom, #000 54%, transparent 92%),
+    linear-gradient(to bottom, #000 60%, transparent 97%),
     linear-gradient(to right, transparent, #000 15%, #000 85%, transparent);
           mask-composite: intersect;
   user-select: none;
@@ -2001,22 +2023,37 @@
 }
 .snow-mark:focus-visible { outline: 2px solid #0F0F0F; outline-offset: 4px; }
 
-/* ── L'onglet actif : le trait pousse depuis le centre ───────────────────*/
-.snow-tab { position: relative; }
-.snow-tab::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: 3px;
-  width: 0;
-  height: 1.5px;
-  border-radius: 2px;
-  background: #0F0F0F;
-  transform: translateX(-50%);
-  transition: width 260ms var(--snow-ease);
+/* ── Les onglets : une pilule au centre de la barre ──────────────────────
+   41 px de haut, comme le logo et le bouton. Fond blanc à 60 %, filet à 7 %,
+   pas de verre (il est réservé au bouton). L'onglet courant est une pastille
+   blanche pleine, posée dans la pilule par une ombre courte. */
+.snow-onglets {
+  gap: 2px;
+  height: 41px;
+  padding: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(15, 15, 15, 0.07);
+  box-shadow: 0 1px 2px rgba(15, 15, 15, 0.03);
 }
-.snow-tab[aria-current="page"]::after,
-.snow-tab:hover::after { width: calc(100% - 1.75rem); }
+.snow-tab {
+  display: inline-flex;
+  align-items: center;
+  height: 31px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  white-space: nowrap;
+  transition: color 200ms var(--snow-ease), background-color 200ms var(--snow-ease);
+}
+.snow-tab[aria-current="page"] {
+  background: #FFFFFF;
+  box-shadow:
+    0 1px 2px rgba(15, 15, 15, 0.08),
+    0 0 0 1px rgba(15, 15, 15, 0.05);
+}
+@media (hover: hover) and (pointer: fine) {
+  .snow-tab:not([aria-current="page"]):hover { background: rgba(15, 15, 15, 0.04); }
+}
 
 .snow a:focus-visible,
 .snow button:focus-visible {
@@ -2120,6 +2157,7 @@
   .snow-intro-word,
   .snow-mot,
   .snow-scene-el,
+  .snow-display::before,
   .snow-intro-stage,
   .snow-intro--out,
   .snow-home,

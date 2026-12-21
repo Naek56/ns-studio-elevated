@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://ns-studio.lovable.app/sitemap.xml
+Sitemap: https://wayagency.fr/sitemap.xml

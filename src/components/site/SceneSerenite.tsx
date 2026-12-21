@@ -195,10 +195,10 @@ export default function SceneSerenite({ debut }: Props) {
         ref={ref("photo")}
         className="snow-scene-el snow-flotte snow-scene-photo"
         style={i(debut)}
-        src="/femme-sereine.webp"
+        src="/portrait-serein.webp"
         alt=""
         width={720}
-        height={859}
+        height={760}
         decoding="async"
       />
 
