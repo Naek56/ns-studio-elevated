@@ -569,9 +569,9 @@
 
   /* approche par rôle — un seul endroit à régler */
   --snow-tk-mark:    -0.038em;  /* mot-marque ~120 px */
-  --snow-tk-display: -0.045em;  /* titre ~68 px       */
+  --snow-tk-display: -0.045em;  /* titre ~64 px       */
   /* le corps du titre — voir « Le titre » */
-  --snow-corps-titre: clamp(2.25rem, min(11vw, 10svh), 4.25rem);
+  --snow-corps-titre: clamp(2rem, 5.2vw, 4rem);
   --snow-tk-ui:       0.005em;  /* 14-15 px : un cheveu positif */
 
   /* courbes */
@@ -606,12 +606,7 @@
    UNE LIGNE, qui ne se coupe jamais (.snow-ligne). Elle fait 6,01 em à
    cette graisse et cette approche (mesuré).
 
-   LE CORPS : 11vw, de 36 à 68 px. Sur grand écran il plafonne à 68 px,
-   1,7 fois la hauteur du logo : le titre domine sans écraser la barre. Sur
-   téléphone il monte à 11vw (43 px à 390 px de large, la ligne en fait 258) :
-   en dessous, le logo pèserait autant que lui. Le `min(…, 10svh)`
-   protège les téléphones en paysage : sur 844 × 390, la largeur seule
-   donnerait le corps maximal, et le titre mangerait l'écran.
+   LE CORPS : celui du tout premier « find your way », 5,2vw de 32 à 64 px.
 
    L'approche est à -0,045 em : à 800, les contreformes de Jakarta sont
    larges et supportent un serrage franc sans que les fûts se touchent.
@@ -650,22 +645,44 @@
   display: block;
   white-space: nowrap;
 }
-.snow-display::before {
+/* LES DEUX HALOS, l'un dans l'autre, derrière le titre.
+   · Le halo blanc (::before) est PLEIN sur la moitié de son rayon : là où se
+     posent les lettres, plus de lame ni de ruban bleu, rien que le blanc
+     neige. Puis il s'efface sans bord.
+   · Le halo bleu (::after), deux fois plus large, dessous : le bleu des
+     rubans du fond (74, 128, 242), à 20 % au plus. Couvert au centre par le
+     blanc, il n'affleure qu'autour de lui — une auréole, pas une tache.
+   Les deux s'allument avec les mots. */
+.snow-display::before,
+.snow-display::after {
   content: "";
   position: absolute;
-  inset: -1.5em -2.4em;
-  z-index: -1;
-  background: radial-gradient(closest-side,
-    rgba(255, 250, 250, 1)    0%,
-    rgba(255, 250, 250, 0.97) 34%,
-    rgba(255, 250, 250, 0.78) 58%,
-    rgba(255, 250, 250, 0.34) 80%,
-    rgba(255, 250, 250, 0)   100%);
   opacity: 0;
   transition: opacity 1600ms var(--snow-ease) 200ms;
   pointer-events: none;
 }
-.snow-home--in .snow-display::before { opacity: 1; }
+.snow-display::before {
+  inset: -1.1em -1.6em;
+  z-index: -1;
+  background: radial-gradient(closest-side,
+    rgba(255, 250, 250, 1)    0%,
+    rgba(255, 250, 250, 1)   54%,
+    rgba(255, 250, 250, 0.86) 68%,
+    rgba(255, 250, 250, 0.42) 85%,
+    rgba(255, 250, 250, 0)   100%);
+}
+.snow-display::after {
+  inset: -2.6em -3.6em;
+  z-index: -2;
+  background: radial-gradient(closest-side,
+    rgba(74, 128, 242, 0.2)   0%,
+    rgba(74, 128, 242, 0.19) 44%,
+    rgba(74, 128, 242, 0.11) 66%,
+    rgba(74, 128, 242, 0.035) 86%,
+    rgba(74, 128, 242, 0)   100%);
+}
+.snow-home--in .snow-display::before,
+.snow-home--in .snow-display::after { opacity: 1; }
 
 /* Centrage optique. Une ligne centrée l'est sur sa BOÎTE, pas sur son
    encre : l'approche négative s'applique aussi APRÈS la dernière lettre, et
@@ -1028,8 +1045,10 @@
 
 /* ── Les motifs ─────────────────────────────────────────────────
    Six champs de rubans, portés par deux calques. Aucun n'est lisible seul —
-   ils pèsent de 0,034 à 0,062 d'alpha, vingt fois moins qu'un trait. Ce qu'on
-   voit est leur somme, et la somme n'a ni période ni forme apparentes.
+   ils pèsent de 0,034 à 0,1 d'alpha. Les rubans bleus, violet et cyan ont
+   été renforcés de 60 % : ils restaient presque invisibles sur l'accueil ;
+   les rubans pêche et rose n'ont pas bougé. Ce qu'on voit est leur somme, et
+   la somme n'a ni période ni forme apparentes.
 
    CE QUI CHANGE PAR RAPPORT À LA VERSION PRÉCÉDENTE — elle était trop régulière,
    et pour deux raisons distinctes, corrigées séparément.
@@ -1094,33 +1113,33 @@
   repeating-linear-gradient(24deg,
     rgba(74, 128, 242, 0) 0px,
     rgba(74, 128, 242, 0) 10.5px,
-    rgba(74, 128, 242, 0.0008) 21.8px,
-    rgba(74, 128, 242, 0.0034) 31px,
-    rgba(74, 128, 242, 0.01) 38.9px,
-    rgba(74, 128, 242, 0.0228) 46.9px,
-    rgba(74, 128, 242, 0.0406) 54.9px,
-    rgba(74, 128, 242, 0.056) 62.4px,
-    rgba(74, 128, 242, 0.062) 69.7px,
-    rgba(74, 128, 242, 0.056) 77px,
-    rgba(74, 128, 242, 0.0406) 84.5px,
-    rgba(74, 128, 242, 0.0228) 92.5px,
-    rgba(74, 128, 242, 0.01) 100.4px,
-    rgba(74, 128, 242, 0.0034) 108.4px,
-    rgba(74, 128, 242, 0.0008) 117.5px,
+    rgba(74, 128, 242, 0.0013) 21.8px,
+    rgba(74, 128, 242, 0.0054) 31px,
+    rgba(74, 128, 242, 0.016) 38.9px,
+    rgba(74, 128, 242, 0.0365) 46.9px,
+    rgba(74, 128, 242, 0.065) 54.9px,
+    rgba(74, 128, 242, 0.0896) 62.4px,
+    rgba(74, 128, 242, 0.0992) 69.7px,
+    rgba(74, 128, 242, 0.0896) 77px,
+    rgba(74, 128, 242, 0.065) 84.5px,
+    rgba(74, 128, 242, 0.0365) 92.5px,
+    rgba(74, 128, 242, 0.016) 100.4px,
+    rgba(74, 128, 242, 0.0054) 108.4px,
+    rgba(74, 128, 242, 0.0013) 117.5px,
     rgba(74, 128, 242, 0) 128.9px,
     rgba(74, 128, 242, 0) 149px,
     rgba(74, 128, 242, 0) 154.4px,
-    rgba(74, 128, 242, 0.0018) 158.7px,
-    rgba(74, 128, 242, 0.0052) 162.4px,
-    rgba(74, 128, 242, 0.0119) 166.2px,
-    rgba(74, 128, 242, 0.0211) 169.9px,
-    rgba(74, 128, 242, 0.0291) 173.4px,
-    rgba(74, 128, 242, 0.0322) 176.9px,
-    rgba(74, 128, 242, 0.0291) 180.3px,
-    rgba(74, 128, 242, 0.0211) 183.8px,
-    rgba(74, 128, 242, 0.0119) 187.6px,
-    rgba(74, 128, 242, 0.0052) 191.4px,
-    rgba(74, 128, 242, 0.0018) 195.1px,
+    rgba(74, 128, 242, 0.0029) 158.7px,
+    rgba(74, 128, 242, 0.0083) 162.4px,
+    rgba(74, 128, 242, 0.019) 166.2px,
+    rgba(74, 128, 242, 0.0338) 169.9px,
+    rgba(74, 128, 242, 0.0466) 173.4px,
+    rgba(74, 128, 242, 0.0515) 176.9px,
+    rgba(74, 128, 242, 0.0466) 180.3px,
+    rgba(74, 128, 242, 0.0338) 183.8px,
+    rgba(74, 128, 242, 0.019) 187.6px,
+    rgba(74, 128, 242, 0.0083) 191.4px,
+    rgba(74, 128, 242, 0.0029) 195.1px,
     rgba(74, 128, 242, 0) 199.4px,
     rgba(74, 128, 242, 0) 204.8px,
     rgba(74, 128, 242, 0) 268px),
@@ -1128,52 +1147,52 @@
   repeating-linear-gradient(-8deg,
     rgba(120, 116, 250, 0) 0px,
     rgba(120, 116, 250, 0) 38.7px,
-    rgba(120, 116, 250, 0.0006) 52.5px,
-    rgba(120, 116, 250, 0.0026) 63.5px,
-    rgba(120, 116, 250, 0.0074) 73.2px,
-    rgba(120, 116, 250, 0.0169) 82.9px,
-    rgba(120, 116, 250, 0.0301) 92.5px,
-    rgba(120, 116, 250, 0.0415) 101.7px,
-    rgba(120, 116, 250, 0.046) 110.5px,
-    rgba(120, 116, 250, 0.0415) 119.3px,
-    rgba(120, 116, 250, 0.0301) 128.5px,
-    rgba(120, 116, 250, 0.0169) 138.1px,
-    rgba(120, 116, 250, 0.0074) 147.8px,
-    rgba(120, 116, 250, 0.0026) 157.5px,
-    rgba(120, 116, 250, 0.0006) 168.5px,
+    rgba(120, 116, 250, 0.001) 52.5px,
+    rgba(120, 116, 250, 0.0042) 63.5px,
+    rgba(120, 116, 250, 0.0118) 73.2px,
+    rgba(120, 116, 250, 0.027) 82.9px,
+    rgba(120, 116, 250, 0.0482) 92.5px,
+    rgba(120, 116, 250, 0.0664) 101.7px,
+    rgba(120, 116, 250, 0.0736) 110.5px,
+    rgba(120, 116, 250, 0.0664) 119.3px,
+    rgba(120, 116, 250, 0.0482) 128.5px,
+    rgba(120, 116, 250, 0.027) 138.1px,
+    rgba(120, 116, 250, 0.0118) 147.8px,
+    rgba(120, 116, 250, 0.0042) 157.5px,
+    rgba(120, 116, 250, 0.001) 168.5px,
     rgba(120, 116, 250, 0) 182.3px,
     rgba(120, 116, 250, 0) 221px),
   /* deux rubans bleu pâle, presque debout, décalés hors des temps forts des autres */
   repeating-linear-gradient(69deg,
     rgba(96, 150, 245, 0) 0px,
     rgba(96, 150, 245, 0) 23.4px,
-    rgba(96, 150, 245, 0.0005) 30.3px,
-    rgba(96, 150, 245, 0.0021) 35.8px,
-    rgba(96, 150, 245, 0.0061) 40.7px,
-    rgba(96, 150, 245, 0.014) 45.5px,
-    rgba(96, 150, 245, 0.0249) 50.4px,
-    rgba(96, 150, 245, 0.0343) 55px,
-    rgba(96, 150, 245, 0.038) 59.4px,
-    rgba(96, 150, 245, 0.0343) 63.8px,
-    rgba(96, 150, 245, 0.0249) 68.4px,
-    rgba(96, 150, 245, 0.014) 73.3px,
-    rgba(96, 150, 245, 0.0061) 78.1px,
-    rgba(96, 150, 245, 0.0021) 83px,
-    rgba(96, 150, 245, 0.0005) 88.5px,
+    rgba(96, 150, 245, 0.0008) 30.3px,
+    rgba(96, 150, 245, 0.0034) 35.8px,
+    rgba(96, 150, 245, 0.0098) 40.7px,
+    rgba(96, 150, 245, 0.0224) 45.5px,
+    rgba(96, 150, 245, 0.0398) 50.4px,
+    rgba(96, 150, 245, 0.0549) 55px,
+    rgba(96, 150, 245, 0.0608) 59.4px,
+    rgba(96, 150, 245, 0.0549) 63.8px,
+    rgba(96, 150, 245, 0.0398) 68.4px,
+    rgba(96, 150, 245, 0.0224) 73.3px,
+    rgba(96, 150, 245, 0.0098) 78.1px,
+    rgba(96, 150, 245, 0.0034) 83px,
+    rgba(96, 150, 245, 0.0008) 88.5px,
     rgba(96, 150, 245, 0) 95.4px,
     rgba(96, 150, 245, 0) 115.9px,
     rgba(96, 150, 245, 0) 120.6px,
-    rgba(96, 150, 245, 0.0014) 124.4px,
-    rgba(96, 150, 245, 0.0041) 127.7px,
-    rgba(96, 150, 245, 0.0092) 131.1px,
-    rgba(96, 150, 245, 0.0164) 134.4px,
-    rgba(96, 150, 245, 0.0226) 137.5px,
-    rgba(96, 150, 245, 0.0251) 140.6px,
-    rgba(96, 150, 245, 0.0226) 143.6px,
-    rgba(96, 150, 245, 0.0164) 146.8px,
-    rgba(96, 150, 245, 0.0092) 150.1px,
-    rgba(96, 150, 245, 0.0041) 153.4px,
-    rgba(96, 150, 245, 0.0014) 156.7px,
+    rgba(96, 150, 245, 0.0022) 124.4px,
+    rgba(96, 150, 245, 0.0066) 127.7px,
+    rgba(96, 150, 245, 0.0147) 131.1px,
+    rgba(96, 150, 245, 0.0262) 134.4px,
+    rgba(96, 150, 245, 0.0362) 137.5px,
+    rgba(96, 150, 245, 0.0402) 140.6px,
+    rgba(96, 150, 245, 0.0362) 143.6px,
+    rgba(96, 150, 245, 0.0262) 146.8px,
+    rgba(96, 150, 245, 0.0147) 150.1px,
+    rgba(96, 150, 245, 0.0066) 153.4px,
+    rgba(96, 150, 245, 0.0022) 156.7px,
     rgba(96, 150, 245, 0) 160.5px,
     rgba(96, 150, 245, 0) 165.3px,
     rgba(96, 150, 245, 0) 198px);
@@ -1194,48 +1213,48 @@
   repeating-linear-gradient(-33deg,
     rgba(96, 196, 228, 0) 0px,
     rgba(96, 196, 228, 0) 11.9px,
-    rgba(96, 196, 228, 0.0004) 16.9px,
-    rgba(96, 196, 228, 0.0019) 20.9px,
-    rgba(96, 196, 228, 0.0055) 24.5px,
-    rgba(96, 196, 228, 0.0125) 28px,
-    rgba(96, 196, 228, 0.0223) 31.5px,
-    rgba(96, 196, 228, 0.0307) 34.9px,
-    rgba(96, 196, 228, 0.034) 38.1px,
-    rgba(96, 196, 228, 0.0307) 41.3px,
-    rgba(96, 196, 228, 0.0223) 44.6px,
-    rgba(96, 196, 228, 0.0125) 48.2px,
-    rgba(96, 196, 228, 0.0055) 51.7px,
-    rgba(96, 196, 228, 0.0019) 55.2px,
-    rgba(96, 196, 228, 0.0004) 59.2px,
+    rgba(96, 196, 228, 0.0006) 16.9px,
+    rgba(96, 196, 228, 0.003) 20.9px,
+    rgba(96, 196, 228, 0.0088) 24.5px,
+    rgba(96, 196, 228, 0.02) 28px,
+    rgba(96, 196, 228, 0.0357) 31.5px,
+    rgba(96, 196, 228, 0.0491) 34.9px,
+    rgba(96, 196, 228, 0.0544) 38.1px,
+    rgba(96, 196, 228, 0.0491) 41.3px,
+    rgba(96, 196, 228, 0.0357) 44.6px,
+    rgba(96, 196, 228, 0.02) 48.2px,
+    rgba(96, 196, 228, 0.0088) 51.7px,
+    rgba(96, 196, 228, 0.003) 55.2px,
+    rgba(96, 196, 228, 0.0006) 59.2px,
     rgba(96, 196, 228, 0) 62.5px,
     rgba(96, 196, 228, 0) 64.3px,
-    rgba(96, 196, 228, 0.0005) 69.4px,
-    rgba(96, 196, 228, 0.0022) 75px,
-    rgba(96, 196, 228, 0.0065) 79.8px,
-    rgba(96, 196, 228, 0.0147) 84.7px,
-    rgba(96, 196, 228, 0.0262) 89.5px,
-    rgba(96, 196, 228, 0.0361) 94.1px,
-    rgba(96, 196, 228, 0.04) 98.6px,
-    rgba(96, 196, 228, 0.0361) 103px,
-    rgba(96, 196, 228, 0.0262) 107.6px,
-    rgba(96, 196, 228, 0.0147) 112.4px,
-    rgba(96, 196, 228, 0.0065) 117.3px,
-    rgba(96, 196, 228, 0.0022) 122.2px,
-    rgba(96, 196, 228, 0.0005) 127.7px,
+    rgba(96, 196, 228, 0.0008) 69.4px,
+    rgba(96, 196, 228, 0.0035) 75px,
+    rgba(96, 196, 228, 0.0104) 79.8px,
+    rgba(96, 196, 228, 0.0235) 84.7px,
+    rgba(96, 196, 228, 0.0419) 89.5px,
+    rgba(96, 196, 228, 0.0578) 94.1px,
+    rgba(96, 196, 228, 0.064) 98.6px,
+    rgba(96, 196, 228, 0.0578) 103px,
+    rgba(96, 196, 228, 0.0419) 107.6px,
+    rgba(96, 196, 228, 0.0235) 112.4px,
+    rgba(96, 196, 228, 0.0104) 117.3px,
+    rgba(96, 196, 228, 0.0035) 122.2px,
+    rgba(96, 196, 228, 0.0008) 127.7px,
     rgba(96, 196, 228, 0) 134.7px,
     rgba(96, 196, 228, 0) 153.8px,
     rgba(96, 196, 228, 0) 157.4px,
-    rgba(96, 196, 228, 0.0013) 160.3px,
-    rgba(96, 196, 228, 0.0037) 162.8px,
-    rgba(96, 196, 228, 0.0085) 165.3px,
-    rgba(96, 196, 228, 0.0152) 167.8px,
-    rgba(96, 196, 228, 0.0209) 170.2px,
-    rgba(96, 196, 228, 0.0232) 172.5px,
-    rgba(96, 196, 228, 0.0209) 174.8px,
-    rgba(96, 196, 228, 0.0152) 177.1px,
-    rgba(96, 196, 228, 0.0085) 179.6px,
-    rgba(96, 196, 228, 0.0037) 182.2px,
-    rgba(96, 196, 228, 0.0013) 184.7px,
+    rgba(96, 196, 228, 0.0021) 160.3px,
+    rgba(96, 196, 228, 0.0059) 162.8px,
+    rgba(96, 196, 228, 0.0136) 165.3px,
+    rgba(96, 196, 228, 0.0243) 167.8px,
+    rgba(96, 196, 228, 0.0334) 170.2px,
+    rgba(96, 196, 228, 0.0371) 172.5px,
+    rgba(96, 196, 228, 0.0334) 174.8px,
+    rgba(96, 196, 228, 0.0243) 177.1px,
+    rgba(96, 196, 228, 0.0136) 179.6px,
+    rgba(96, 196, 228, 0.0059) 182.2px,
+    rgba(96, 196, 228, 0.0021) 184.7px,
     rgba(96, 196, 228, 0) 187.5px,
     rgba(96, 196, 228, 0) 191.1px,
     rgba(96, 196, 228, 0) 224px),
@@ -1963,6 +1982,7 @@
   .snow-intro-word,
   .snow-mot,
   .snow-display::before,
+  .snow-display::after,
   .snow-intro-stage,
   .snow-intro--out,
   .snow-home,
