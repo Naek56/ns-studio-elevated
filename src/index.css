@@ -571,7 +571,7 @@
   --snow-tk-mark:    -0.038em;  /* mot-marque ~120 px */
   --snow-tk-display: -0.045em;  /* titre ~64 px       */
   /* le corps du titre — voir « Le titre » */
-  --snow-corps-titre: clamp(1.9rem, min(9.6vw, 1.5rem + 3.4vw), 4rem);
+  --snow-corps-titre: clamp(1rem, calc((100vw - 3.5rem) / 16.4), 3.25rem);
   --snow-tk-ui:       0.005em;  /* 14-15 px : un cheveu positif */
 
   /* courbes */
@@ -602,15 +602,19 @@
    grotesque géométrique aux formes rondes et larges, à sa graisse la plus
    forte — une phrase nette et pleine, sans autre effet que son apparition.
 
-   DEUX LIGNES de longueur voisine, coupées à la main (.snow-ligne ne se
-   coupe jamais) : « Votre entreprise » / « mérite un cerveau. ».
+   UNE LIGNE, qui ne se coupe jamais (.snow-ligne). Elle fait 16,0 em à
+   cette graisse et cette approche (mesuré).
+
+   LE CORPS suit la largeur de l'écran pour que la ligne y tienne toujours,
+   marges du héros comprises (2 × 1,5 rem, plus une réserve) : la largeur
+   disponible divisée par 16,4 em. Plafonné à 52 px : au-delà, une phrase
+   aussi longue barrerait l'écran au lieu de s'y poser.
 
    L'approche est à -0,045 em : à 800, les contreformes de Jakarta sont
    larges et supportent un serrage franc sans que les fûts se touchent.
 
-   Interligne 1,08 : assez serré pour que les deux lignes se lisent un seul
-   bloc, assez pour que l'accent de « mérite » ne touche pas le jambage du
-   p d'« entreprise ». */
+   Interligne 1,08 : la place de l'accent de « mérite » au-dessus de la
+   ligne. */
 .snow-display {
   position: relative;
   isolation: isolate;
@@ -648,12 +652,11 @@
    à droite décale l'encre de p/2 vers la gauche. Valeur mesurée au scan des
    colonnes d'encre en DPR 2, de 320 à 1920 px. Propre à CETTE police et à
    CE texte : à remesurer dès que l'un des deux change.
-   Une valeur par ligne : « Votre entreprise » penche à droite (approche
-   finale du e), on la ramène par un padding à droite ; « mérite un
-   cerveau. » penche à gauche (le point, et son approche), on la ramène par
-   un padding à gauche, qui décale l'encre de p/2 vers la droite. */
-.snow-ligne:nth-child(1) { padding-inline-end: 0.029em; }
-.snow-ligne:nth-child(2) { padding-inline-start: 0.034em; }
+   Un padding à gauche, à l'inverse, décale l'encre de p/2 vers la droite :
+   c'est le cas ici — la phrase finit par un point, dont l'approche laisse
+   un blanc à droite, et commence par un V qui mord à gauche ; l'encre
+   penchait de 0,034 em vers la gauche. */
+.snow-ligne { padding-inline-start: 0.067em; }
 
 /* LE FLOU DU TITRE. Chaque mot sort du flou à son tour — le même geste que
    les lettres de l'intro, qui arrivent floues parce qu'hors du plan de
